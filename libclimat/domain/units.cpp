@@ -153,6 +153,20 @@ int decimals(Quantity quantity, const QString &unit)
     }
 }
 
+QString figure(double display, int decimals)
+{
+    const QString digits = QString::number(display, 'f', decimals);
+    if (!digits.startsWith(QLatin1Char('-')))
+        return digits;
+
+    // Decided on the rounded text, so that it holds at any number of decimals.
+    for (const QChar c : digits) {
+        if (c >= QLatin1Char('1') && c <= QLatin1Char('9'))
+            return digits;
+    }
+    return digits.mid(1);
+}
+
 const Preset &metric()
 {
     static const Preset preset{ QStringLiteral("metric"),

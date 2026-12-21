@@ -4,20 +4,23 @@
 // The INI keys, named once.
 //
 // app/settings.cpp reads and writes them through Settings, which QML binds to.
-// climat-cli reads them through a bare QSettings, because Settings is a QML
-// singleton and a command-line tool that linked a QML engine to learn whether
-// the reader prefers Fahrenheit would be paying for the whole of Qt Quick to
-// print one character. Two readers, one list - a key renamed here is renamed
-// in both, and a key renamed in only one would be a preference the app wrote
-// and the CLI silently ignored.
+// climat-cli and climat-mcp read them through a bare QSettings, because Settings
+// is a QML singleton and a command-line tool that linked a QML engine to learn
+// whether the reader prefers Fahrenheit would be paying for the whole of Qt Quick
+// to print one character. One list for all of them - a key renamed here is
+// renamed in each, and a key renamed in only one would be a preference the app
+// wrote and the CLI silently ignored.
 //
-// Plain string constants in a namespace, with no Qt object in sight, so that
-// including this from a GUI-free binary costs nothing.
+// Nothing here needs more than Qt Core, so including it from a GUI-free binary
+// costs nothing.
 
 #pragma once
 
+#include "libclimat/domain/units.h"
+
 #include <QLatin1StringView>
 #include <QLocale>
+#include <QSettings>
 #include <QString>
 
 namespace climat::settingskeys {
@@ -60,5 +63,22 @@ constexpr auto windUnit          = "units/wind";
 constexpr auto pressureUnit      = "units/pressure";
 constexpr auto visibilityUnit    = "units/visibility";
 constexpr auto precipitationUnit = "units/precipitation";
+
+// The five unit keys, read together, with metric for each one nobody has set.
+// For the processes that have no Settings object: climat-cli and climat-mcp.
+[[nodiscard]] inline units::Preset chosenUnits(const QSettings &ini)
+{
+    const auto read = [&ini](const char *key, const QString &fallback) {
+        return ini.value(QLatin1StringView(key), fallback).toString();
+    };
+
+    units::Preset chosen = units::metric();
+    chosen.temperature   = read(temperatureUnit, chosen.temperature);
+    chosen.wind          = read(windUnit, chosen.wind);
+    chosen.pressure      = read(pressureUnit, chosen.pressure);
+    chosen.visibility    = read(visibilityUnit, chosen.visibility);
+    chosen.precipitation = read(precipitationUnit, chosen.precipitation);
+    return chosen;
+}
 
 } // namespace climat::settingskeys

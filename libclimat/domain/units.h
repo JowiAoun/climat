@@ -46,6 +46,10 @@ enum class Quantity {
 // a temperature.
 [[nodiscard]] int decimals(Quantity quantity, const QString &unit);
 
+// The digits of a displayed value. QString::number() writes -0.4 as "-0", and
+// there is no such temperature: a value that rounds to zero is "0".
+[[nodiscard]] QString figure(double display, int decimals);
+
 // The two presets, as the five names each one writes. `metric` is also what
 // a fresh install reads, so a settings file with no unit keys is a metric one
 // and not a "custom" one.

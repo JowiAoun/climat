@@ -59,6 +59,8 @@ add_library(libclimat STATIC
     domain/forecast.cpp
     domain/hourconvention.h
     domain/hourconvention.cpp
+    domain/observation.h
+    domain/observation.cpp
     domain/reading.h
     domain/scales.h
     domain/scales.cpp
