@@ -136,6 +136,7 @@ QVariantList Metrics::list() const
                                       0, 40, 10, 0);
         overview[QStringLiteral("overlay")]       = QStringLiteral("apparent");
         overview[QStringLiteral("overlayLegend")] = tr("Feels like");
+        overview[QStringLiteral("slides")]        = true;
         out.append(overview);
     }
 
@@ -210,6 +211,7 @@ QVariantList Metrics::list() const
                                    0, 40, 10, 0);
         feels[QStringLiteral("overlay")]       = QStringLiteral("temperature");
         feels[QStringLiteral("overlayLegend")] = tr("Temperature");
+        feels[QStringLiteral("slides")]        = true;
         out.append(feels);
     }
 
@@ -278,8 +280,42 @@ QVariantList Metrics::displayAll(const QVariantMap &metric, const QVariantList &
 // steps, because the labelled rhythm is the other half of what makes a fixed
 // axis readable - an axis running to 32.4 is not one anybody chose.
 //
+// Temperature gives way differently: it slides. Its forty degrees are a window
+// on a scale with no natural floor, and a window that only ever grows keeps 0 to
+// 40 on the chart in January and squeezes a week of -13 to -16 into a line along
+// the bottom. So the window moves down by whole steps until the coldest hour is
+// in it, and only then grows at the top if the warmest one has fallen out. A
+// metric with a real zero, like wind, must not do this.
+//
 // autoScale is untouched. Precipitation asked for its axis to follow the data
 // and this is not that question.
+namespace {
+
+struct Bounds {
+    double min;
+    double max;
+};
+
+Bounds slidBounds(double min, double max, double step, double least, double most)
+{
+    if (least < min) {
+        const double shift = std::ceil((min - least) / step) * step;
+        min -= shift;
+        max -= shift;
+        if (most > max)
+            max += std::ceil((most - max) / step) * step;
+    } else if (most > max) {
+        const double shift = std::ceil((most - max) / step) * step;
+        min += shift;
+        max += shift;
+        if (least < min)
+            min -= std::ceil((min - least) / step) * step;
+    }
+    return { min, max };
+}
+
+} // namespace
+
 double Metrics::axisMin(const QVariantMap &metric, const QVariantList &values) const
 {
     const double fixed = metric.value(QStringLiteral("min")).toDouble();
@@ -287,10 +323,15 @@ double Metrics::axisMin(const QVariantMap &metric, const QVariantList &values) c
         return fixed;
 
     const double least = extremeOf(values, /*wantMax=*/false);
+    const double step  = metric.value(QStringLiteral("step")).toDouble();
+    if (step > 0 && !qIsNaN(least) && metric.value(QStringLiteral("slides")).toBool())
+        return slidBounds(fixed, metric.value(QStringLiteral("max")).toDouble(), step, least,
+                          extremeOf(values, /*wantMax=*/true))
+            .min;
+
     if (qIsNaN(least) || least >= fixed)
         return fixed;
 
-    const double step = metric.value(QStringLiteral("step")).toDouble();
     if (step <= 0)
         return least;
     return fixed - std::ceil((fixed - least) / step) * step;
@@ -304,6 +345,11 @@ double Metrics::axisMax(const QVariantMap &metric, const QVariantList &values) c
 
     const double fixed = metric.value(QStringLiteral("max")).toDouble();
     const double most  = extremeOf(values, /*wantMax=*/true);
+    if (step > 0 && !qIsNaN(most) && metric.value(QStringLiteral("slides")).toBool())
+        return slidBounds(metric.value(QStringLiteral("min")).toDouble(), fixed, step,
+                          extremeOf(values, /*wantMax=*/false), most)
+            .max;
+
     if (qIsNaN(most) || most <= fixed)
         return fixed;
 

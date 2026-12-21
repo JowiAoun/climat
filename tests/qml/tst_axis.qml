@@ -29,6 +29,10 @@ TestCase {
     // A property, not a call: `list` is Q_PROPERTY(QVariantList list READ list).
     readonly property var metrics: Metrics.list
 
+    function initTestCase() {
+        Units.applySystem("metric")
+    }
+
     function test_theRegistryIsLoaded() {
         verify(testCase.metrics.length >= 10,
                "only " + testCase.metrics.length + " metrics - is Metrics reachable?")
@@ -125,6 +129,43 @@ TestCase {
         var allNaN = [NaN, NaN, NaN]
         compare(Metrics.axisMin(m, allNaN), m.min, row.tag + " moved its floor for NaN")
         compare(Metrics.axisMax(m, allNaN), m.max, row.tag + " moved its ceiling for NaN")
+    }
+
+    // ---- the sliding window -------------------------------------------------
+
+    // A January week used to be drawn on an axis that still reached 40 at the
+    // top, which left the curve lying along the bottom of the box.
+    function test_aColdWeekMovesTheTemperatureAxis_data() {
+        return [
+            { tag: "deep cold",       vals: [-25, -4],  lo: -30, hi: 10 },
+            { tag: "just below zero", vals: [-1, 12],   lo: -10, hi: 30 },
+            { tag: "a wide spring",   vals: [-1, 39],   lo: -10, hi: 40 },
+            { tag: "wider than both", vals: [-12, 44],  lo: -20, hi: 50 },
+            { tag: "a heatwave",      vals: [24, 43],   lo: 10,  hi: 50 },
+            { tag: "summer",          vals: [12, 31],   lo: 0,   hi: 40 }
+        ]
+    }
+
+    function test_aColdWeekMovesTheTemperatureAxis(row) {
+        var ids = ["overview", "feels"]
+        for (var i = 0; i < ids.length; ++i) {
+            var m = Metrics.byId(ids[i])
+            compare(Metrics.axisMin(m, row.vals), row.lo, ids[i] + "'s floor")
+            compare(Metrics.axisMax(m, row.vals), row.hi, ids[i] + "'s ceiling")
+        }
+    }
+
+    // Zero wind is a real zero. A gale stretches that axis and leaves the calm
+    // end on it.
+    function test_onlyTemperatureSlides() {
+        for (var i = 0; i < testCase.metrics.length; ++i) {
+            var m = testCase.metrics[i]
+            compare(m.slides === true, m.series === "temperature" || m.series === "apparent",
+                    m.id)
+        }
+        var wind = Metrics.byId("wind")
+        compare(Metrics.axisMin(wind, [5, 75]), 0)
+        compare(Metrics.axisMax(wind, [5, 75]), 80)
     }
 
     // ---- the gridlines -----------------------------------------------------

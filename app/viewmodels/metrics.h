@@ -52,7 +52,7 @@ class Metrics : public QObject
 
     // Every metric, in tab order. Each entry carries the same keys metrics.js
     // used - id, label, kind, series, unit, min, max, step, ramp, decimals,
-    // legend, and optionally autoScale, canonical, overlay and overlayLegend -
+    // legend, and optionally autoScale, canonical, slides, overlay and overlayLegend -
     // because MetricTabBar and MobileMetricPicker read them by name.
     Q_PROPERTY(QVariantList list READ list NOTIFY changed)
 

@@ -172,8 +172,13 @@ Item {
                 //
                 // Both ends land outside the band, which is exactly right: the
                 // fill shows the slice of the ramp this day actually occupies.
-                gradientTop: root.yFor(Theme.scale.tempMax)
-                gradientBottom: root.yFor(Theme.scale.tempMin)
+                //
+                // Converted, because the scale is in Celsius and the band is in
+                // the reader's unit.
+                gradientTop: root.yFor(Units.convert(Units.Temperature,
+                                                     Theme.scale.tempMax))
+                gradientBottom: root.yFor(Units.convert(Units.Temperature,
+                                                        Theme.scale.tempMin))
             }
 
             // ---- per-column marks -------------------------------------------

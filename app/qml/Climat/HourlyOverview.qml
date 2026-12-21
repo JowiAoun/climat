@@ -266,11 +266,39 @@ Item {
     // Counted whether or not the line is currently drawn: the axis is the frame
     // the reading is read against, and a frame that jumped every time the reader
     // turned the second line on would make the first one look like it moved.
+    //
+    // The temperature charts count the whole forecast and not just this day, for
+    // the same reason one step out: their axis slides when the weather leaves
+    // it, and one that slid again on each press of the day arrows would make a
+    // cold Thursday and a mild Friday look alike.
     function axisValues(m) {
         var out = seriesValues(m)
         if (m.overlay && Data[m.overlay])
             out = out.concat(Metrics.displayAll(m, Data[m.overlay]))
+        if (m.slides === true)
+            out = out.concat(Data.temperatureExtent)
         return out
+    }
+
+    // ---- where the ramp sits ------------------------------------------------
+    // Most ramps run down the axis: strongest at the top, wherever the top is.
+    // Temperature's is pinned to degrees, so that 19° is the same green on an
+    // axis that starts at 0 and on one that starts at -30. Both ends usually
+    // land outside the plot, and the fill shows the slice the day is in.
+    readonly property bool rampIsAbsolute: metric.ramp === "temp"
+    readonly property real rampTop: rampIsAbsolute
+        ? yForValue(Units.convert(Units.Temperature, Theme.scale.tempMax))
+        : yForValue(axisMax)
+    readonly property real rampBottom: rampIsAbsolute
+        ? yForValue(Units.convert(Units.Temperature, Theme.scale.tempMin))
+        : yForValue(axisMin)
+
+    // The ramp's colour a fraction of the way down the plot, for the legend.
+    function rampColorAt(fraction) {
+        var top = yForValue(axisMax)
+        var y = top + (yForValue(axisMin) - top) * fraction
+        return ChartMath.sampleRamp(Theme.ramp[metric.ramp].fill,
+                                    (y - rampTop) / Math.max(1, rampBottom - rampTop))
     }
 
     // Explicit arguments so the binding re-evaluates on every input that moves.
@@ -685,8 +713,8 @@ Item {
                             overlayOpacity: root.overlayFade
                             growth: root.seriesExtent
                             baselineY: root.yForValue(root.axisMin)
-                            gradientTop: root.yForValue(root.axisMax)
-                            gradientBottom: root.yForValue(root.axisMin)
+                            gradientTop: root.rampTop
+                            gradientBottom: root.rampBottom
                             fillRamp: Theme.ramp[root.metric.ramp].fill
                             lineRamp: Theme.ramp[root.metric.ramp].line
                         }
@@ -966,10 +994,8 @@ Item {
                     radius: 5.5
                     anchors.verticalCenter: parent.verticalCenter
 
-                    property color rampTop:
-                        ChartMath.sampleRamp(Theme.ramp[root.metric.ramp].fill, 0.15)
-                    property color rampBottom:
-                        ChartMath.sampleRamp(Theme.ramp[root.metric.ramp].fill, 0.85)
+                    property color rampTop: root.rampColorAt(0.15)
+                    property color rampBottom: root.rampColorAt(0.85)
 
                     Behavior on rampTop {
                         ColorAnimation { duration: Theme.motion.tint; easing.type: Easing.OutCubic }

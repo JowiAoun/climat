@@ -271,6 +271,12 @@ TestCase {
     // Fahrenheit chosen a 23 °C afternoon was plotted at 164° on an axis that
     // ran to 200°, under a day strip that said 82°. Every capture in the
     // repository is metric, where converting twice changes nothing.
+    // In cleanup() and not at the end of each case, because the choice is saved: a
+    // case that failed half way left every later run in Fahrenheit.
+    function cleanup() {
+        Units.applySystem("metric")
+    }
+
     function test_aSeriesIsConvertedOnce_data() {
         return [
             { tag: "overview", series: "temperature" },
@@ -295,7 +301,6 @@ TestCase {
                          row.tag + " plots " + plotted[i] + " for an hour the list prints as "
                          + held[i] + " - converted twice")
         }
-        Units.applySystem("metric")
     }
 
     // And the one that is still owed a conversion gets it. Precipitation stays
@@ -307,7 +312,32 @@ TestCase {
 
         Units.applySystem("imperial")
         fuzzyCompare(Metrics.display(Metrics.byId("precipitation"), 25.4), 1.0, 1e-9)
-        Units.applySystem("metric")
+    }
+
+    // The temperature axis is the whole forecast's. Paging to a colder day must
+    // move the curve and leave the axis where it was.
+    function test_theTemperatureAxisHoldsStillAcrossDays() {
+        var metric = Metrics.byId("overview")
+        var lo = Metrics.axisMin(metric, wide.axisValues(metric))
+        var hi = Metrics.axisMax(metric, wide.axisValues(metric))
+        for (var day = 0; day < Data.days.length; ++day) {
+            Data.selectedDay = day
+            compare(Metrics.axisMin(metric, wide.axisValues(metric)), lo, "day " + day)
+            compare(Metrics.axisMax(metric, wide.axisValues(metric)), hi, "day " + day)
+        }
+        Data.selectedDay = Data.todayIndex
+    }
+
+    // Colour is a temperature and not a height. 20 °C sits at the same place on
+    // the ramp whichever unit the axis is in.
+    function test_theTemperatureRampIsPinnedToDegrees() {
+        var at = function() {
+            return (wide.yForValue(Units.convert(Units.Temperature, 20)) - wide.rampTop)
+                 / (wide.rampBottom - wide.rampTop)
+        }
+        fuzzyCompare(at(), 0.25, 1e-6)
+        Units.applySystem("imperial")
+        fuzzyCompare(at(), 0.25, 1e-6)
     }
 
     // The tablet defect. A card given its width after it was built has to

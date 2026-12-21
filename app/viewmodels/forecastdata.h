@@ -140,6 +140,12 @@ class ForecastData : public QObject
     Q_PROPERTY(QVariantList visibility READ visibility NOTIFY changed)
     Q_PROPERTY(QVariantList airQuality READ airQuality NOTIFY changed)
 
+    // The coldest and the warmest reading of the whole forecast, air and feels
+    // like together, in the reader's unit. The temperature axis is fitted to
+    // these and not to the day on screen, so that it holds still while the
+    // reader pages through the days. Empty when there is no reading at all.
+    Q_PROPERTY(QVariantList temperatureExtent READ temperatureExtent NOTIFY changed)
+
     // Whether `apparent` carries anything at all. MET Norway has no apparent
     // temperature and Open-Meteo does, so this is the difference between a
     // "Feels like" toggle that shows a second curve and one that redraws the
@@ -287,6 +293,7 @@ public:
     [[nodiscard]] QVariantList conditionTexts() const { return m_conditionTexts; }
     [[nodiscard]] QVariantList labelConditions() const { return m_labelConditions; }
     [[nodiscard]] bool         hasApparent() const { return m_hasApparent; }
+    [[nodiscard]] QVariantList temperatureExtent() const;
 
     [[nodiscard]] QVariantList days() const { return m_days; }
     [[nodiscard]] int          todayIndex() const { return m_todayIndex; }

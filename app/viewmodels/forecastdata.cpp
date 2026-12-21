@@ -519,6 +519,25 @@ void ForecastData::buildSeries()
     }
 }
 
+QVariantList ForecastData::temperatureExtent() const
+{
+    double least = qQNaN();
+    double most  = qQNaN();
+    for (const HourlyPoint &hour : m_hours) {
+        for (const Reading &reading : { hour.temperature, hour.apparentTemperature }) {
+            if (!reading.has_value())
+                continue;
+            // fmin and fmax ignore a NaN, which is what both start as.
+            least = std::fmin(least, *reading);
+            most  = std::fmax(most, *reading);
+        }
+    }
+    if (qIsNaN(least))
+        return {};
+    return { Units::instance()->convert(Units::Quantity::Temperature, least),
+             Units::instance()->convert(Units::Quantity::Temperature, most) };
+}
+
 // ---- days ------------------------------------------------------------------------
 
 void ForecastData::buildDays(const QDateTime &now)

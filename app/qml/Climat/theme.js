@@ -697,8 +697,13 @@ var motion = {
     stagger:  45
 };
 
+// The two ends of `ramp.temp`, in degrees Celsius: position 0 is `tempMax` and
+// position 1 is `tempMin`. Convert them before comparing with a display value.
+//
+// This is the range the colours cover and has nothing to do with the range an
+// axis shows. A chart shows forty degrees of it at a time.
 var scale = {
-    tempMin:  0,
+    tempMin:  -40,
     tempMax:  40,
     tickStep: 10
 };
@@ -712,18 +717,27 @@ var scale = {
 // the same chart. Alpha falls off downward so the gridlines stay legible through
 // the fill.
 //
-// Every ramp has exactly eight stops, because QML cannot generate GradientStop
-// elements from a Repeater and the gradient is therefore declared statically.
+// A ramp has at most twelve stops, because QML cannot generate GradientStop
+// elements from a Repeater and SeriesArea.qml therefore declares twelve.
+//
+// `temp` is the one ramp whose positions are a quantity and not a fraction of
+// the axis: it runs from `scale.tempMax` to `scale.tempMin`, 80 degrees, ten to
+// every 0.125. Its top half is the warm half. Below freezing it leaves green for
+// blue and then violet, so that a January chart is not a flat green one.
 var ramp = {
     temp: {
-        fill: [{ p: 0.00, c: "#cce0764f" }, { p: 0.20, c: "#ccd59a5e" },
-               { p: 0.35, c: "#ccbba083" }, { p: 0.45, c: "#c2a2ab82" },
-               { p: 0.55, c: "#b886ab80" }, { p: 0.70, c: "#a05f9670" },
-               { p: 0.85, c: "#88508a66" }, { p: 1.00, c: "#6e497f5f" }],
-        line: [{ p: 0.00, c: "#f0f5a283" }, { p: 0.20, c: "#f0efc08f" },
-               { p: 0.35, c: "#f0decbae" }, { p: 0.45, c: "#f0c8d0a9" },
-               { p: 0.55, c: "#f0b1d3a9" }, { p: 0.70, c: "#f094cb9d" },
-               { p: 0.85, c: "#f082c391" }, { p: 1.00, c: "#f076b988" }]
+        fill: [{ p: 0.000, c: "#cce0764f" }, { p: 0.100, c: "#ccd59a5e" },
+               { p: 0.175, c: "#ccbba083" }, { p: 0.225, c: "#c2a2ab82" },
+               { p: 0.275, c: "#b886ab80" }, { p: 0.350, c: "#a05f9670" },
+               { p: 0.425, c: "#88508a66" }, { p: 0.500, c: "#6e497f5f" },
+               { p: 0.625, c: "#744a8a8f" }, { p: 0.750, c: "#7e4f7fae" },
+               { p: 0.875, c: "#886470bd" }, { p: 1.000, c: "#928565c4" }],
+        line: [{ p: 0.000, c: "#f0f5a283" }, { p: 0.100, c: "#f0efc08f" },
+               { p: 0.175, c: "#f0decbae" }, { p: 0.225, c: "#f0c8d0a9" },
+               { p: 0.275, c: "#f0b1d3a9" }, { p: 0.350, c: "#f094cb9d" },
+               { p: 0.425, c: "#f082c391" }, { p: 0.500, c: "#f076b988" },
+               { p: 0.625, c: "#f074c2c0" }, { p: 0.750, c: "#f07fb4e6" },
+               { p: 0.875, c: "#f09aa5f0" }, { p: 1.000, c: "#f0b99cf2" }]
     },
     wind: {
         fill: [{ p: 0.00, c: "#cce2684f" }, { p: 0.18, c: "#ccd98a55" },

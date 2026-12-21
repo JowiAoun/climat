@@ -60,14 +60,21 @@ Item {
     readonly property var drawnPoints: folded(points)
     readonly property var drawnOverlay: folded(overlayPoints)
 
-    function stopColor(which, i) {
+    // Twelve stops are declared below and most ramps have eight. The spare ones
+    // repeat the last, which puts them on top of it and changes nothing.
+    function stopAt(which, i) {
         var r = which === "fill" ? fillRamp : lineRamp
-        return (r && r[i]) ? r[i].c : "#00000000"
+        return r && r.length > 0 ? r[Math.min(i, r.length - 1)] : null
+    }
+
+    function stopColor(which, i) {
+        var stop = stopAt(which, i)
+        return stop ? stop.c : "#00000000"
     }
 
     function stopPos(which, i) {
-        var r = which === "fill" ? fillRamp : lineRamp
-        return (r && r[i]) ? r[i].p : (i / 7)
+        var stop = stopAt(which, i)
+        return stop ? stop.p : (i / 11)
     }
 
     Shape {
@@ -88,6 +95,10 @@ Item {
                 GradientStop { position: root.stopPos("fill", 5); color: root.stopColor("fill", 5) }
                 GradientStop { position: root.stopPos("fill", 6); color: root.stopColor("fill", 6) }
                 GradientStop { position: root.stopPos("fill", 7); color: root.stopColor("fill", 7) }
+                GradientStop { position: root.stopPos("fill", 8); color: root.stopColor("fill", 8) }
+                GradientStop { position: root.stopPos("fill", 9); color: root.stopColor("fill", 9) }
+                GradientStop { position: root.stopPos("fill", 10); color: root.stopColor("fill", 10) }
+                GradientStop { position: root.stopPos("fill", 11); color: root.stopColor("fill", 11) }
             }
             PathSvg { path: ChartMath.areaPath(root.drawnPoints, root.baselineY) }
         }
@@ -106,6 +117,10 @@ Item {
                 GradientStop { position: root.stopPos("line", 5); color: root.stopColor("line", 5) }
                 GradientStop { position: root.stopPos("line", 6); color: root.stopColor("line", 6) }
                 GradientStop { position: root.stopPos("line", 7); color: root.stopColor("line", 7) }
+                GradientStop { position: root.stopPos("line", 8); color: root.stopColor("line", 8) }
+                GradientStop { position: root.stopPos("line", 9); color: root.stopColor("line", 9) }
+                GradientStop { position: root.stopPos("line", 10); color: root.stopColor("line", 10) }
+                GradientStop { position: root.stopPos("line", 11); color: root.stopColor("line", 11) }
             }
             PathSvg { path: ChartMath.ribbonPath(root.drawnPoints, root.lineWidth / 2) }
         }

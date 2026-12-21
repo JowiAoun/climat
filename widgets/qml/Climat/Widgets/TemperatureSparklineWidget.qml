@@ -68,13 +68,20 @@ WidgetSurface {
         anchors.topMargin: 4
         anchors.bottomMargin: 2
 
+        function yFor(celsius) {
+            return height - (celsius - root.axis.lo) / (root.axis.hi - root.axis.lo) * height
+        }
+
         SeriesArea {
             anchors.fill: parent
             points: Wire.points(root.series, plot.width, plot.height,
                                 root.axis.lo, root.axis.hi)
             baselineY: plot.height
-            gradientTop: 0
-            gradientBottom: plot.height
+            // The colours mean degrees and not a place in this tile, the same
+            // as on the Hourly chart. The snapshot is in Celsius and so is the
+            // scale, so there is nothing to convert.
+            gradientTop: plot.yFor(Theme.scale.tempMax)
+            gradientBottom: plot.yFor(Theme.scale.tempMin)
             fillRamp: Theme.ramp.temp.fill
             lineRamp: Theme.ramp.temp.line
             lineWidth: 2
