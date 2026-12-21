@@ -52,8 +52,8 @@ class Metrics : public QObject
 
     // Every metric, in tab order. Each entry carries the same keys metrics.js
     // used - id, label, kind, series, unit, min, max, step, ramp, decimals,
-    // legend, and optionally autoScale, overlay and overlayLegend - because
-    // MetricTabBar and MobileMetricPicker read them by name.
+    // legend, and optionally autoScale, canonical, overlay and overlayLegend -
+    // because MetricTabBar and MobileMetricPicker read them by name.
     Q_PROPERTY(QVariantList list READ list NOTIFY changed)
 
 public:
@@ -66,11 +66,13 @@ public:
     // handed one would bind `metric.min` to undefined and draw an axis of NaN.
     [[nodiscard]] Q_INVOKABLE QVariantMap byId(const QString &id) const;
 
-    // Canonical → display, for one value and for a whole series. The chart
-    // plots what these return, against the axis below.
-    [[nodiscard]] Q_INVOKABLE double       display(const QVariantMap &metric, double canonical) const;
+    // A `Data` series as the chart plots it, for one value and for a whole
+    // series. Only a metric marked `canonical` is converted - precipitation,
+    // which `Data` keeps in millimetres. Every other series is already in the
+    // reader's unit when it gets here and comes back as it went in.
+    [[nodiscard]] Q_INVOKABLE double       display(const QVariantMap &metric, double value) const;
     [[nodiscard]] Q_INVOKABLE QVariantList displayAll(const QVariantMap &metric,
-                                                      const QVariantList &canonical) const;
+                                                      const QVariantList &values) const;
 
     // The axis, honouring autoScale. `values` are DISPLAY values - the same
     // ones the chart is about to plot - because a "nice maximum" chosen from

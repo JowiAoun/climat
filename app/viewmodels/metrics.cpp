@@ -149,6 +149,8 @@ QVariantList Metrics::list() const
                                         tr("Precipitation amount")),
                                   0, 4, 1, 1);
         rain[QStringLiteral("autoScale")] = true;
+        // The one series `Data` hands out in the engine's unit - see display().
+        rain[QStringLiteral("canonical")] = true;
         // The floor an auto-scaled axis will not go below, in the display unit.
         rain[QStringLiteral("step")] = Units::instance()->convert(Quantity::Precipitation, 1.0);
         out.append(rain);
@@ -224,21 +226,35 @@ QVariantMap Metrics::byId(const QString &id) const
     return all.constFirst().toMap();
 }
 
-double Metrics::display(const QVariantMap &metric, double canonical) const
+// ---- one conversion, and only where one is still owed -----------------------
+//
+// `Data` converts temperature, wind, pressure and visibility on its way out
+// (forecastdata.h), so those series arrive here in the reader's unit already.
+// Converting them again drew a 23 °C afternoon at 164° on a Fahrenheit chart,
+// under a day strip that correctly said 82°.
+//
+// Precipitation is the exception `Data` names: it stays in millimetres because
+// the intensity bands are statements about millimetres, and this is where it
+// becomes inches. The registry marks it `canonical`, and nothing else is
+// touched.
+double Metrics::display(const QVariantMap &metric, double value) const
 {
-    if (qIsNaN(canonical))
-        return canonical;
-    return Units::instance()->convert(quantityOf(metric), canonical);
+    if (qIsNaN(value) || !metric.value(QStringLiteral("canonical")).toBool())
+        return value;
+    return Units::instance()->convert(quantityOf(metric), value);
 }
 
-QVariantList Metrics::displayAll(const QVariantMap &metric, const QVariantList &canonical) const
+QVariantList Metrics::displayAll(const QVariantMap &metric, const QVariantList &values) const
 {
+    if (!metric.value(QStringLiteral("canonical")).toBool())
+        return values;
+
     const Quantity quantity = quantityOf(metric);
     const Units   *units    = Units::instance();
 
     QVariantList out;
-    out.reserve(canonical.size());
-    for (const QVariant &value : canonical) {
+    out.reserve(values.size());
+    for (const QVariant &value : values) {
         const double number = value.toDouble();
         out.append(qIsNaN(number) ? number : units->convert(quantity, number));
     }

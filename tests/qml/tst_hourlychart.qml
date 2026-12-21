@@ -264,6 +264,52 @@ TestCase {
         Data.selectedDay = Data.todayIndex
     }
 
+    // ---- units ---------------------------------------------------------------
+    //
+    // `Data` hands the chart temperature, wind, pressure and visibility in the
+    // reader's unit already. The chart converted them a second time, so with
+    // Fahrenheit chosen a 23 °C afternoon was plotted at 164° on an axis that
+    // ran to 200°, under a day strip that said 82°. Every capture in the
+    // repository is metric, where converting twice changes nothing.
+    function test_aSeriesIsConvertedOnce_data() {
+        return [
+            { tag: "overview", series: "temperature" },
+            { tag: "feels", series: "apparent" },
+            { tag: "wind", series: "windSpeed" },
+            { tag: "pressure", series: "pressure" },
+            { tag: "visibility", series: "visibility" }
+        ]
+    }
+
+    function test_aSeriesIsConvertedOnce(row) {
+        Units.applySystem("imperial")
+        var metric = Metrics.byId(row.tag)
+        var held = Data[row.series]
+        var plotted = wide.seriesValues(metric)
+
+        compare(plotted.length, held.length)
+        for (var i = 0; i < held.length; ++i) {
+            if (isNaN(held[i]))
+                continue
+            fuzzyCompare(plotted[i], held[i], 1e-9,
+                         row.tag + " plots " + plotted[i] + " for an hour the list prints as "
+                         + held[i] + " - converted twice")
+        }
+        Units.applySystem("metric")
+    }
+
+    // And the one that is still owed a conversion gets it. Precipitation stays
+    // in millimetres in `Data`, because the intensity bands are statements
+    // about millimetres, and becomes inches here.
+    function test_precipitationIsStillConverted() {
+        var metric = Metrics.byId("precipitation")
+        compare(Metrics.display(metric, 25.4), 25.4)
+
+        Units.applySystem("imperial")
+        fuzzyCompare(Metrics.display(Metrics.byId("precipitation"), 25.4), 1.0, 1e-9)
+        Units.applySystem("metric")
+    }
+
     // The tablet defect. A card given its width after it was built has to
     // position itself against the width it ended up with, not the one it was
     // born with.

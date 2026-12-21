@@ -241,12 +241,13 @@ Item {
         return axisTopPad + (plotHeight - axisTopPad) * (axisMax - v) / span
     }
 
-    // ---- canonical in, display out ----------------------------------------
-    // `Data` holds one series per metric in the engine's own units, and the
-    // axis above is in the reader's. Everything that reaches a pixel goes
-    // through Metrics, which is the only thing here that knows which is which -
-    // a curve plotted in millimetres against an axis in inches draws perfectly
-    // and is off by a factor of twenty-five.
+    // ---- what is plotted is in the reader's unit ---------------------------
+    // The axis above is in the reader's unit, and so is nearly every series in
+    // `Data`. Precipitation is the one that is not: it stays in millimetres.
+    // Everything that reaches a pixel goes through Metrics, which is the only
+    // thing here that knows which is which - a curve plotted in millimetres
+    // against an axis in inches draws perfectly and is off by a factor of
+    // twenty-five, and one converted twice draws just as perfectly.
     function seriesValue(i) {
         var arr = Data[metric.series]
         return arr ? Metrics.display(metric, arr[i]) : 0
