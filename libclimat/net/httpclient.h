@@ -180,7 +180,7 @@ private:
     void onReplyFinished(const std::shared_ptr<InFlight> &flight, QNetworkReply *reply);
     void scheduleRetry(const std::shared_ptr<InFlight> &flight,
                        std::chrono::milliseconds delay);
-    void finish(const std::shared_ptr<InFlight> &flight, Result<HttpResponse> result);
+    void finish(const std::shared_ptr<InFlight> &flight, const Result<HttpResponse> &result);
     void disableProvider(const QString &providerId, const QString &reason);
 
     Clock                 *m_clock = nullptr;

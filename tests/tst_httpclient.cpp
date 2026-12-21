@@ -84,6 +84,7 @@ private Q_SLOTS:
     void anAbsurdRetryAfterIsClampedToTheCap();
 
     void duplicateRequestsCoalesceIntoOne();
+    void everyCoalescedCallerGetsItsContinuation();
     void aMapDragCoalescesBecauseTheCoordinateIsRoundedFirst();
     void parameterOrderDoesNotChangeTheRequest();
 
@@ -431,6 +432,25 @@ void TestHttpClient::duplicateRequestsCoalesceIntoOne()
     // The slot is free again afterwards, so a later fetch is a fetch and not a
     // coalesce onto a request that already answered.
     QCOMPARE(client.inFlightCount(), 0);
+}
+
+// Reading a shared future works for any number of callers. Writing `.then()` on
+// one does not: Qt keeps the last and drops the rest, and every provider in the
+// engine writes `.then()`.
+void TestHttpClient::everyCoalescedCallerGetsItsContinuation()
+{
+    m_stub.enqueue(StubResponse::ok(QByteArrayLiteral("{}")));
+    HttpClient client(&m_clock);
+
+    int answered = 0;
+    for (int i = 0; i < 3; ++i) {
+        client.send(forecastRequest()).then(this, [&answered](const Result<HttpResponse> &result) {
+            if (result.hasValue())
+                ++answered;
+        });
+    }
+    QCOMPARE(client.dispatchedCount(), 1);
+    QTRY_COMPARE(answered, 3);
 }
 
 void TestHttpClient::aMapDragCoalescesBecauseTheCoordinateIsRoundedFirst()

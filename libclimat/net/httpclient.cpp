@@ -18,6 +18,9 @@
 #include <QRandomGenerator>
 #include <QTimer>
 
+#include <utility>
+#include <vector>
+
 namespace climat {
 
 Q_LOGGING_CATEGORY(lcHttp, "climat.net.http")
@@ -107,15 +110,34 @@ std::chrono::milliseconds parseRetryAfter(const QByteArray &raw, const QDateTime
 //
 // One per key, shared by every caller waiting on it. Held by shared_ptr because
 // it outlives the map entry: a retry timer and a QNetworkReply both reference
-// it, and the map entry is erased the moment the promise is fulfilled.
+// it, and the map entry is erased just before the callers are answered.
 struct HttpClient::InFlight {
     HttpRequest request;
     RequestKey  key;
 
-    // shared_ptr rather than a member, because QPromise is move-only and the
-    // lambdas that fulfil it are copied into connections.
-    std::shared_ptr<QPromise<Result<HttpResponse>>> promise;
-    QFuture<Result<HttpResponse>>                   future;
+    // One promise for each caller, and never one future handed to them all. A
+    // QFuture holds a single continuation, so the second caller to write
+    // `.then()` on a shared one would replace the first caller's, whose answer
+    // would then never arrive.
+    std::vector<QPromise<Result<HttpResponse>>> waiting;
+
+    QFuture<Result<HttpResponse>> addWaiter()
+    {
+        QPromise<Result<HttpResponse>> &promise = waiting.emplace_back();
+        promise.start();
+        return promise.future();
+    }
+
+    // Emptied before anyone is answered: an answer runs its continuation at
+    // once, and a continuation may send again.
+    void answer(const Result<HttpResponse> &result)
+    {
+        finished = true;
+        for (QPromise<Result<HttpResponse>> &promise : std::exchange(waiting, {})) {
+            promise.addResult(result);
+            promise.finish();
+        }
+    }
 
     Validators sent;      // what we put on the wire, so a 304 can restate it
     int        retries = 0;
@@ -157,11 +179,8 @@ HttpClient::~HttpClient()
     for (const auto &flight : flights) {
         if (flight->finished)
             continue;
-        flight->finished = true;
-        flight->promise->addResult(
-            Result<HttpResponse>(Error(ErrorKind::Cancelled,
-                                       QStringLiteral("the http client was destroyed"))));
-        flight->promise->finish();
+        flight->answer(Result<HttpResponse>(
+            Error(ErrorKind::Cancelled, QStringLiteral("the http client was destroyed"))));
     }
 }
 
@@ -249,24 +268,21 @@ QFuture<Result<HttpResponse>> HttpClient::send(const HttpRequest &request)
 
     // ---- coalescing ---------------------------------------------------------
     //
-    // Same key, same answer. Every caller gets a copy of the one future, and
-    // the one QPromise fulfils all of them at once.
+    // Same key, same answer, one request on the wire.
     if (const auto existing = m_inFlight.value(key)) {
         ++m_coalesced;
         qCDebug(lcHttp) << "coalesced onto in-flight request" << key.toString();
-        return existing->future;
+        return existing->addWaiter();
     }
 
     auto flight = std::make_shared<InFlight>();
     flight->request = request;
     flight->key = key;
-    flight->promise = std::make_shared<QPromise<Result<HttpResponse>>>();
-    flight->promise->start();
-    flight->future = flight->promise->future();
+    const QFuture<Result<HttpResponse>> future = flight->addWaiter();
 
     m_inFlight.insert(key, flight);
     dispatch(flight);
-    return flight->future;
+    return future;
 }
 
 void HttpClient::dispatch(const std::shared_ptr<InFlight> &flight)
@@ -526,21 +542,19 @@ void HttpClient::scheduleRetry(const std::shared_ptr<InFlight> &flight,
     });
 }
 
-void HttpClient::finish(const std::shared_ptr<InFlight> &flight, Result<HttpResponse> result)
+void HttpClient::finish(const std::shared_ptr<InFlight> &flight, const Result<HttpResponse> &result)
 {
     if (flight->finished)
         return;
-    flight->finished = true;
 
-    // Out of the map before the promise is fulfilled. A continuation attached
+    // Out of the map before the callers are answered. A continuation attached
     // to the future can call send() again for the same key - a fallback chain
     // retrying against a second provider is exactly that shape - and it must
     // see an empty slot rather than coalesce onto a request that has already
     // answered.
     m_inFlight.remove(flight->key);
 
-    flight->promise->addResult(std::move(result));
-    flight->promise->finish();
+    flight->answer(result);
 }
 
 void HttpClient::disableProvider(const QString &providerId, const QString &reason)
