@@ -63,7 +63,7 @@ for nothing. Everything else is `docs`, `style`, `refactor`, `perf`, `test`,
 
 Scopes in use, so you can pick an existing one rather than inventing a
 neighbour: `app`, `libclimat`, `gallery`, `packaging`, `net`, `alerts`,
-`golden`, `android`, `design`, `build`, `licensing`.
+`golden`, `android`, `design`, `build`, `licensing`, `mcp`.
 
 Write a body whenever the *why* is not obvious from the diff. Explain the
 motivation and the consequence, not the code - the diff already has the code.

@@ -95,7 +95,7 @@ jobs:
       # change is reported as one sentence about the machine rather than as
       # thirty-two image diffs. See tests/tst_environment.cpp.
       - name: Test
-        run: nix develop --command ctest --test-dir build/ci --output-on-failure
+        run: nix develop --command ctest --test-dir build/ci -j4 --output-on-failure
 
       # The renderings that did not match, so a golden failure can be looked at
       # rather than only read about. `if: failure()` because on a green run
@@ -110,7 +110,7 @@ jobs:
 
       # The two licence questions only a linked binary can answer: is a
       # GPLv3-only Qt module in the DT_NEEDED list, and is Qt linked
-      # dynamically. All FOUR shipped binaries - climat-cli is installed by the
+      # dynamically. All FIVE shipped binaries - climat-cli is installed by the
       # .deb and the MSI like the rest. cmake/ClimatLicenceGuard.cmake catches the way that mistake
       # is normally made - a banned name in a find_package or a link line - and
       # cannot see a module that arrives through a QML import or another
@@ -119,13 +119,13 @@ jobs:
       # application.
       #
       # The script existed and nothing called it, which for a compliance check
-      # is the same as it not existing. All FOUR shipped binaries, because
-      # climat-cli, climat-widget and climat-daemon are as much a release artefact
-      # as the app.
+      # is the same as it not existing. All FIVE shipped binaries, because
+      # climat-cli, climat-mcp, climat-widget and climat-daemon are as much a
+      # release artefact as the app.
       - name: Licence-compatible linking
         run: |
           nix develop --command bash scripts/check-licences.sh \
-            build/ci/app/climat build/ci/cli/climat-cli \
+            build/ci/app/climat build/ci/cli/climat-cli build/ci/mcp/climat-mcp \
             build/ci/daemon/climat-daemon build/ci/widgets/climat-widget
 
       # The desktop entry, the AppStream component and the icons, checked from
@@ -214,7 +214,7 @@ jobs:
         run: cmake --build build/deb
 
       - name: Test, without the golden images
-        run: ctest --test-dir build/deb -LE golden --output-on-failure
+        run: ctest --test-dir build/deb -j4 -LE golden --output-on-failure
 
   # ---- the other shipping desktop --------------------------------------------
   #
@@ -273,7 +273,7 @@ jobs:
         run: cmake --build build/win
 
       - name: Test, without the golden images
-        run: ctest --test-dir build/win -LE golden --output-on-failure
+        run: ctest --test-dir build/win -j4 -LE golden --output-on-failure
 
   # ---- the third desktop, as far as a runner can take it --------------------
   #
@@ -329,7 +329,7 @@ jobs:
         run: cmake --build build/mac
 
       - name: Test, without the golden images
-        run: ctest --test-dir build/mac -LE golden --output-on-failure
+        run: ctest --test-dir build/mac -j4 -LE golden --output-on-failure
 
   # ---- everything that reads the tree rather than building it ---------------
   lint:

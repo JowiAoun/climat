@@ -53,6 +53,11 @@ what the app actually draws.
   something parses. It reads the same cache the app fills, so a status bar
   polling every minute is not a second client of the forecast service.
 
+- **`climat-mcp`:** the forecast for an AI assistant. It is an MCP (Model Context
+  Protocol) server, so Claude, Cursor, VS Code and others can answer weather
+  questions from the same data & saved places as the app. It only reads, and it
+  runs on your own machine. Setup is in [`docs/mcp.md`](docs/mcp.md).
+
 - **"Use my location"** through GeoClue2 on a desktop and through the
   `org.freedesktop.portal.Location` portal inside a Flatpak. Your own desktop
   asks you, once, and the app is told a city and never a street.

@@ -94,7 +94,7 @@ if(offenders)
         "\n"
         "  This binary links libclimat and Qt Test and nothing else, so a GUI library\n"
         "  here means the engine reached one. docs/04-architecture.md §4.1 and §4.9:\n"
-        "  a Plasma applet, a GNOME Shell extension and climat-cli all link libclimat,\n"
+        "  a Plasma applet, a GNOME Shell extension, climat-cli and climat-mcp all link libclimat,\n"
         "  and none of them can link a windowing toolkit.\n")
 endif()
 

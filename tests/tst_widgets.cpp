@@ -309,6 +309,7 @@ void TestWidgets::allFourProcessesShareOneStorageIdentity()
         QStringLiteral("widgets/main.cpp"),
         QStringLiteral("daemon/main.cpp"),
         QStringLiteral("cli/main.cpp"),
+        QStringLiteral("mcp/main.cpp"),
     };
 
     QString organisation;

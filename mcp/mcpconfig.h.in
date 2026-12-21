@@ -1,0 +1,9 @@
+// SPDX-FileCopyrightText: 2026 Jowi Aoun
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// Configured by mcp/CMakeLists.txt. The names the app uses, because this process
+// has to find the settings file the app wrote and the cache the app filled.
+#pragma once
+
+#define CLIMAT_VERSION  "@PROJECT_VERSION@"
+#define CLIMAT_APP_NAME "@PROJECT_NAME@"

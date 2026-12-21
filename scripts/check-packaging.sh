@@ -172,6 +172,7 @@ svg="$stage/share/icons/hicolor/scalable/apps/$app_id.svg"
 # ---- the binary -------------------------------------------------------------
 [ -x "$stage/bin/climat" ] || note "no executable at bin/climat"
 [ -x "$stage/bin/climat-cli" ] || note "no executable at bin/climat-cli"
+[ -x "$stage/bin/climat-mcp" ] || note "no executable at bin/climat-mcp"
 
 if [ "$fail" -ne 0 ]; then
   echo "packaging: FAILED" >&2

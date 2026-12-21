@@ -155,6 +155,26 @@ set_tests_properties(tst_cli PROPERTIES
     TIMEOUT 120
 )
 
+# ---- climat-mcp, the protocol and the program ---------------------------------
+#
+# Linked against the server to test the protocol without a process around it, and
+# given the binary's path to test that stdin and stdout carry what they should.
+add_executable(tst_mcp tst_mcp.cpp)
+add_dependencies(tst_mcp climat-mcp)
+target_link_libraries(tst_mcp PRIVATE climatmcp climat_testsupport Qt6::Test)
+target_compile_definitions(tst_mcp PRIVATE
+    CLIMAT_MCP_BINARY="$<TARGET_FILE:climat-mcp>"
+)
+
+climat_forbid_gui(tst_mcp)
+
+add_test(NAME tst_mcp COMMAND tst_mcp)
+
+set_tests_properties(tst_mcp PROPERTIES
+    ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_FORCE_STDERR_LOGGING=1;LC_ALL=C.UTF-8;TZ=UTC"
+    TIMEOUT 120
+)
+
 # ---- the location portal, against a portal of our own -----------------------
 #
 # Needs a bus that is not the developer's, because the test OWNS the portal's
@@ -486,12 +506,14 @@ if(UNIX AND NOT APPLE)
         COMMAND ${CMAKE_SOURCE_DIR}/scripts/check-licences.sh
             $<TARGET_FILE:climat>
             $<$<BOOL:${CLIMAT_BUILD_GALLERY}>:$<TARGET_FILE:climat-gallery>>
-            # And the two that ship beside it on Linux. The widget host is the
+            # And the four that ship beside it. The widget host is the
             # one that matters here: it is a second Qt Quick binary, built from
             # a second QML module, and a banned module added to that module
             # would be invisible to a check that only ever looked at `climat`.
             $<$<TARGET_EXISTS:climat-widget>:$<TARGET_FILE:climat-widget>>
             $<$<TARGET_EXISTS:climat-daemon>:$<TARGET_FILE:climat-daemon>>
+            $<TARGET_FILE:climat-cli>
+            $<TARGET_FILE:climat-mcp>
     )
 endif()
 
@@ -530,6 +552,12 @@ if(CLIMAT_OBJDUMP AND UNIX AND NOT APPLE)
     add_test(NAME cli_has_no_gui
         COMMAND ${CMAKE_COMMAND}
             -DCLIMAT_BINARY=$<TARGET_FILE:climat-cli>
+            -DCLIMAT_OBJDUMP=${CLIMAT_OBJDUMP}
+            -P ${CMAKE_SOURCE_DIR}/cmake/ClimatNoGuiBinaryCheck.cmake
+    )
+    add_test(NAME mcp_has_no_gui
+        COMMAND ${CMAKE_COMMAND}
+            -DCLIMAT_BINARY=$<TARGET_FILE:climat-mcp>
             -DCLIMAT_OBJDUMP=${CLIMAT_OBJDUMP}
             -P ${CMAKE_SOURCE_DIR}/cmake/ClimatNoGuiBinaryCheck.cmake
     )

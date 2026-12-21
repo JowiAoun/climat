@@ -93,6 +93,7 @@ climat/
 │   └── assets/                   # Meteocons → generated QML
 ├── gallery/                      # `climat-gallery` - every component on one screen, ships nowhere
 ├── cli/                          # `climat-cli` - scriptable forecast output (built)
+├── mcp/                          # `climat-mcp` - the forecast for an AI assistant (built)
 ├── platform/
 │   ├── linux/                    # desktop file, appstream, portals, tray, Plasma applet
 │   ├── windows/                  # manifest, MSIX, jump list

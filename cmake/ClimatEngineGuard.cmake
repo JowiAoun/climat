@@ -166,7 +166,7 @@ function(climat_forbid_gui target)
         "    ${printable_paths}\n"
         "\n"
         "  libclimat is the GUI-free engine. docs/04-architecture.md §4.1 and §4.9:\n"
-        "  a Plasma 6 applet, a GNOME Shell extension and climat-cli are all meant to\n"
+        "  a Plasma 6 applet, a GNOME Shell extension, climat-cli and climat-mcp are all meant to\n"
         "  link it, and none of them can link a windowing toolkit. A GUI dependency\n"
         "  here does not fail to build - it fails to be reusable, months later, in a\n"
         "  repository that is not this one.\n"

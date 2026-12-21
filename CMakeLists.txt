@@ -184,6 +184,9 @@ add_subdirectory(app)
 # own - the APK would have shipped a second, invisible app beside the first.
 if(NOT ANDROID)
     add_subdirectory(cli)
+
+    # The same engine again, for an AI assistant. See mcp/CMakeLists.txt.
+    add_subdirectory(mcp)
 endif()
 
 # The daemon that widgets and the tray read from. Gated twice, and both gates
