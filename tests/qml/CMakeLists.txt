@@ -33,8 +33,10 @@ target_link_libraries(tst_qml PRIVATE
     climat_testsupport
 )
 
-add_test(NAME tst_qml COMMAND tst_qml)
-
+# One ctest entry for each file, named after it, so a failure names the file and
+# `ctest -j` runs them side by side. CONFIGURE_DEPENDS, so a new file is a new
+# entry without anybody remembering to add it here.
+#
 # The same pinned environment scripts/grab.sh exports, and for the same reasons
 # - with one addition. `QT_QPA_PLATFORM=offscreen` is not a convenience here:
 # QtQuickTest creates a real QQuickView per test file, so on a headless runner
@@ -46,13 +48,21 @@ add_test(NAME tst_qml COMMAND tst_qml)
 # XDG_CONFIG_HOME and XDG_DATA_HOME point into the build tree because the setup
 # object runs the app's real startup - Settings::prepareStorage() and
 # AppEngine::configure() - which writes an INI file and opens a SQLite cache.
-# A test suite that leaves things in the developer's ~/.config is a test suite
-# whose second run is not the same as its first.
-set_tests_properties(tst_qml PROPERTIES
-    ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_QPA_PLATFORMTHEME=;QT_FORCE_STDERR_LOGGING=1;QT_SCALE_FACTOR=1;QT_ENABLE_HIGHDPI_SCALING=0;QT_FONT_DPI=96;LC_ALL=C.UTF-8;LANG=C.UTF-8;TZ=UTC;XDG_CONFIG_HOME=${CMAKE_CURRENT_BINARY_DIR}/xdg/config;XDG_DATA_HOME=${CMAKE_CURRENT_BINARY_DIR}/xdg/data;XDG_CACHE_HOME=${CMAKE_CURRENT_BINARY_DIR}/xdg/cache"
+# A directory for each file, because one file that chooses Fahrenheit would
+# otherwise choose it for the file running beside it.
+file(GLOB climat_qml_tests CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/tst_*.qml")
 
-    # Higher than the 60 s the engine tests get. This one instantiates every
-    # component in the tree, and the bound failure is still a hang rather than a
-    # slow machine.
-    TIMEOUT 300
-)
+foreach(climat_qml_test IN LISTS climat_qml_tests)
+    get_filename_component(climat_qml_name "${climat_qml_test}" NAME_WE)
+    string(REPLACE "tst_" "qml_" climat_qml_name "${climat_qml_name}")
+    set(climat_qml_home "${CMAKE_CURRENT_BINARY_DIR}/xdg/${climat_qml_name}")
+
+    add_test(NAME ${climat_qml_name} COMMAND tst_qml -input "${climat_qml_test}")
+
+    # Higher than the 60 s the engine tests get. qml_detailhover waits for real
+    # animations and takes most of a minute on its own.
+    set_tests_properties(${climat_qml_name} PROPERTIES
+        ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_QPA_PLATFORMTHEME=;QT_FORCE_STDERR_LOGGING=1;QT_SCALE_FACTOR=1;QT_ENABLE_HIGHDPI_SCALING=0;QT_FONT_DPI=96;LC_ALL=C.UTF-8;LANG=C.UTF-8;TZ=UTC;XDG_CONFIG_HOME=${climat_qml_home}/config;XDG_DATA_HOME=${climat_qml_home}/data;XDG_CACHE_HOME=${climat_qml_home}/cache"
+        TIMEOUT 300
+    )
+endforeach()

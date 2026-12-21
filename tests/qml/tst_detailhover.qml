@@ -118,14 +118,6 @@ TestCase {
 
     // ---- the rest state ----------------------------------------------------
 
-    function test_everyCardIsBuiltStillAndStaysThere_data() { return testCase.grid }
-
-    function test_everyCardIsBuiltStillAndStaysThere(row) {
-        var card = build(row.type)
-        compare(card.hovered, false, row.tag + " reports a pointer nobody moved")
-        compare(card.hoverPhase, 0, row.tag + " opens its envelope unasked")
-    }
-
     function test_theGridHasThirteenCardsAndOneThatMoves() {
         // WeatherDetails.qml's Repeater is the other end of the first number. A
         // card added there and not here is never asked whether it moves.
@@ -158,6 +150,8 @@ TestCase {
 
     function test_hoverMovesTheRightCardsAndLeavingRestoresThem(row) {
         var card = build(row.type)
+        compare(card.hovered, false, row.tag + " reports a pointer nobody moved")
+        compare(card.hoverPhase, 0, row.tag + " opens its envelope unasked")
 
         var rest = grabImage(stage)
 

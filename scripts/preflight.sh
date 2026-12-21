@@ -136,7 +136,7 @@ if [ "$fast" -eq 0 ]; then
     # ctest already covers the golden images, the licence check over the linked
     # binaries and the three no-GUI assertions, so none of them is run twice
     # here. tests/CMakeLists.txt is where they are registered.
-    check "ctest"             ctest --test-dir "$build_dir" --output-on-failure
+    check "ctest"             ctest --test-dir "$build_dir" -j4 --output-on-failure
     check "qmllint ratchet"   env CLIMAT_BUILD_DIR="$build_dir" bash scripts/check-qmllint.sh
     check "packaging metadata" env CLIMAT_BUILD_DIR="$build_dir" bash scripts/check-packaging.sh
     check "README images"     env CLIMAT_BUILD_DIR="$build_dir" bash scripts/shots.sh check

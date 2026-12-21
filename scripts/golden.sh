@@ -11,25 +11,15 @@
 # CLIMAT_BUILD_DIR selects the build to photograph; it defaults to build/dev.
 # CLIMAT_GOLDEN_FILTER=<substring> narrows the run while working on one case.
 #
-# ---- do not `accept` under a filter -----------------------------------------
+# CLIMAT_GOLDEN_JOBS=<n> is how many are drawn at once; it defaults to 4, or to
+# the number of processors when there are fewer.
 #
-# The filter is for `check` and `capture`. Re-recording under one produces an
-# image that a full run does not reproduce, and the failure is a case that
-# differs immediately after being accepted - which reads like a nondeterministic
-# renderer and is not one.
+# ---- every case starts from nothing -----------------------------------------
 #
-# The cause is one line below: XDG_CONFIG_HOME, XDG_DATA_HOME and XDG_CACHE_HOME
-# are redirected into ONE scratch directory for the whole invocation, not one per
-# case. That is deliberate and it is what keeps a capture out of the developer's
-# own settings - but it also means the cases in a run share a places database.
-# The first case to render writes its own place as home; every later case with a
-# different fixture then draws its location bar's home marker unfilled. Run the
-# Seattle cases alone and Seattle is home; run them after the Toronto ones and it
-# is not. Two pixels, in the same place, every time.
-#
-# So `accept` re-records everything, and the ordering is part of what is
-# recorded. If that ever becomes intolerable - a hundred cases to re-record for
-# one - the fix is a scratch per case rather than a filter that is trusted.
+# Each case gets a config, data and cache directory of its own. A capture writes
+# its place as home and saves its window, so in a shared directory each picture
+# would depend on which cases ran before it. Apart, they can be drawn side by
+# side, and one case drawn alone is the same picture as in a full run.
 #
 # ---- how this is reproducible on a machine that is not yours ----------------
 #
@@ -102,13 +92,8 @@ done
 # shellcheck source=scripts/qt-env.sh
 . "$here/qt-env.sh" >/dev/null
 
-# A run must not read or write the developer's own settings: a remembered
-# window size would change a capture, and a capture must not leave one behind.
 scratch="$(mktemp -d)"
 trap 'rm -rf "$scratch"' EXIT
-export XDG_CONFIG_HOME="$scratch/config"
-export XDG_DATA_HOME="$scratch/data"
-export XDG_CACHE_HOME="$scratch/cache"
 
 # ---- and the clock, pinned in the same spirit --------------------------------
 #
@@ -132,15 +117,43 @@ export XDG_CACHE_HOME="$scratch/cache"
 # climat-widget needs no line of its own: it deliberately answers to the app's
 # application name so that a tile prints the units and the clock the reader
 # chose, which is the whole of docs/widgets.md's preferences section.
-mkdir -p "$XDG_CONFIG_HOME/Climat"
-for climat_binary in climat climat-gallery; do
-  printf '[time]\nformat=12h\n' > "$XDG_CONFIG_HOME/Climat/$climat_binary.ini"
-done
-
 out="${target:-$scratch/images}"
 mkdir -p "$out"
 
+# Draws one case into $out, and says why on stderr when it cannot.
+capture_case() {
+    local name="$1" executable="$2" size="$3" args="$4"
+    local home="$scratch/$name" binary
+
+    # Never the developer's own settings: a remembered window size would change
+    # a capture, and a capture must not leave one behind.
+    export XDG_CONFIG_HOME="$home/config" XDG_DATA_HOME="$home/data" XDG_CACHE_HOME="$home/cache"
+    mkdir -p "$XDG_CONFIG_HOME/Climat"
+    for binary in climat climat-gallery; do
+        printf '[time]\nformat=12h\n' > "$XDG_CONFIG_HOME/Climat/$binary.ini"
+    done
+
+    # The arguments column is a list, and quoted values in it - "Feels like" -
+    # have a space in them, so it is split by eval and not by IFS.
+    eval "set -- $args"
+
+    if ! "$executable" --size "$size" "$@" --grab "$out/$name.png" >/dev/null 2>"$home/err"; then
+        { echo "golden: $name failed to render"; sed 's/^/  /' "$home/err"; } >&2
+        return 1
+    fi
+
+    # A capture that renders but warns is a capture of a broken scene. The QML
+    # suite asserts this too, on components; here it covers the assembled page.
+    if grep -qiE 'warning|error|undefined|TypeError' "$home/err"; then
+        { echo "golden: $name rendered with diagnostics"; sed 's/^/  /' "$home/err"; } >&2
+        return 1
+    fi
+}
+
+processors="$(nproc 2>/dev/null || echo 1)"
+jobs="${CLIMAT_GOLDEN_JOBS:-$((processors < 4 ? processors : 4))}"
 captured=0
+failed=0
 
 while IFS='|' read -r name binary size args; do
     [[ -z "${name// }" || "${name:0:1}" == "#" ]] && continue
@@ -157,28 +170,17 @@ while IFS='|' read -r name binary size args; do
             ;;
     esac
 
-    # Deliberately unquoted: the arguments column is a list, and the whole
-    # point is that it splits. Quoted values in it - "Feels like" - are handled
-    # by eval rather than by word splitting, because a gallery entry's name has
-    # a space in it and there is no way to say that with IFS alone.
-    eval "set -- $args"
-
-    if ! "$executable" --size "$size" "$@" --grab "$out/$name.png" >/dev/null 2>"$scratch/err"; then
-        echo "golden: $name failed to render" >&2
-        sed 's/^/  /' "$scratch/err" >&2
-        exit 1
-    fi
-
-    # A capture that renders but warns is a capture of a broken scene. The QML
-    # suite asserts this too, on components; here it covers the assembled page.
-    if grep -qiE 'warning|error|undefined|TypeError' "$scratch/err"; then
-        echo "golden: $name rendered with diagnostics" >&2
-        sed 's/^/  /' "$scratch/err" >&2
-        exit 1
-    fi
-
+    while [[ "$(jobs -rp | wc -l)" -ge "$jobs" ]]; do
+        wait -n || failed=1
+    done
+    capture_case "$name" "$executable" "$size" "$args" &
     captured=$((captured + 1))
 done < "$cases_file"
+
+while [[ -n "$(jobs -p)" ]]; do
+    wait -n || failed=1
+done
+[[ $failed -eq 0 ]] || exit 1
 
 if [[ $captured -eq 0 ]]; then
     echo "golden: no cases matched${filter:+ filter \"$filter\"}" >&2
