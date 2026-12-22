@@ -200,7 +200,8 @@ jobs:
           DEBIAN_FRONTEND=noninteractive apt-get install --no-install-recommends -y \
             build-essential cmake ninja-build pkg-config \
             qt6-base-dev qt6-declarative-dev qt6-declarative-dev-tools \
-            libqt6sql6-sqlite libgl1-mesa-dev
+            libqt6sql6-sqlite libgl1-mesa-dev \
+            qt6-positioning-dev liblayershellqtinterface-dev libwayland-dev
 
       - name: Configure
         run: |

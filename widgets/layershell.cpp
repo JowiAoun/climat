@@ -297,6 +297,26 @@ QString unavailableReason()
     return reason;
 }
 
+#ifdef CLIMAT_HAS_LAYER_SHELL
+namespace {
+
+// The first is taken where layer-shell-qt has the call. Debian 13 ships 6.3,
+// which does not, and there a surface with no keyboard interactivity is not
+// focused to begin with.
+template <typename Surface>
+auto keepFocusElsewhere(Surface *surface, int) -> decltype(surface->setActivateOnShow(false))
+{
+    surface->setActivateOnShow(false);
+}
+
+template <typename Surface>
+void keepFocusElsewhere(Surface *, long)
+{
+}
+
+} // namespace
+#endif
+
 bool pin([[maybe_unused]] QWindow *window, [[maybe_unused]] const Placement &placement)
 {
     if (window == nullptr || !unavailableReason().isEmpty())
@@ -325,7 +345,7 @@ bool pin([[maybe_unused]] QWindow *window, [[maybe_unused]] const Placement &pla
     // A tile has nothing to type into, and a desktop-layer surface that takes
     // focus on appearing would steal the first keystroke after login.
     surface->setKeyboardInteractivity(Window::KeyboardInteractivityNone);
-    surface->setActivateOnShow(false);
+    keepFocusElsewhere(surface, 0);
 
     // What the compositor calls this surface. Sway prints it in the log line
     // scripts/check-layer-shell.sh asserts on, KWin matches window rules

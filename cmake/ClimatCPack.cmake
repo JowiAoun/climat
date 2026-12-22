@@ -59,6 +59,16 @@ set(CPACK_DEBIAN_PACKAGE_PRIORITY "optional")
 set(CPACK_DEBIAN_FILE_NAME "DEB-DEFAULT")
 set(CPACK_DEBIAN_PACKAGE_SHLIBDEPS ON)
 
+# What dpkg-shlibdeps cannot see: the QML modules and the SQL driver are loaded
+# by name while the program runs, so no binary here is linked to them. Without
+# these the package installs and no window opens.
+set(CPACK_DEBIAN_PACKAGE_DEPENDS
+    "qml6-module-qtquick, qml6-module-qtquick-window, qml6-module-qtquick-shapes, libqt6sql6-sqlite")
+
+# Loaded by name as well, but the app runs without them: Qt's Wayland support,
+# and what lets climat-widget pin its tiles on KDE and Sway.
+set(CPACK_DEBIAN_PACKAGE_RECOMMENDS "qt6-wayland, layer-shell-qt")
+
 # The EXTENDED description only, unindented, and both of those were learned
 # the hard way. CPack writes the synopsis itself from
 # CPACK_PACKAGE_DESCRIPTION_SUMMARY and then appends this, so a synopsis line

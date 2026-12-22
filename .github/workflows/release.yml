@@ -120,7 +120,8 @@ jobs:
           DEBIAN_FRONTEND=noninteractive apt-get install --no-install-recommends -y \
             build-essential cmake ninja-build pkg-config file \
             qt6-base-dev qt6-declarative-dev qt6-declarative-dev-tools \
-            libqt6sql6-sqlite libgl1-mesa-dev
+            libqt6sql6-sqlite libgl1-mesa-dev \
+            qt6-positioning-dev liblayershellqtinterface-dev libwayland-dev
 
       - name: Build
         run: |
@@ -128,7 +129,8 @@ jobs:
             -DCMAKE_BUILD_TYPE=Release \
             -DCLIMAT_BUILD_TESTS=OFF \
             -DCLIMAT_BUILD_GALLERY=OFF \
-            -DCLIMAT_DEV_TOOLS=OFF
+            -DCLIMAT_DEV_TOOLS=OFF \
+            -DCMAKE_INSTALL_PREFIX=/usr
           cmake --build build
 
       - name: Package
@@ -204,20 +206,19 @@ jobs:
       - name: Version
         run: bash scripts/release-version.sh >> "$GITHUB_ENV"
 
-      # linuxdeploy only publishes current builds under the moving `continuous`
-      # tag, so the bytes are pinned by hash instead. These two are the builds
-      # the 2026-10-14 rehearsal used. When upstream rebuilds, this step fails
-      # and nothing ships until someone looks at the new build and updates the
-      # hash. Both run on a runner with sudo, and the AppImage they make is
+      # linuxdeploy is its newest tagged release. The Qt plugin comes from the
+      # moving `continuous` tag, because its last tagged build is from February
+      # 2025. Both are pinned by hash: when upstream rebuilds the plugin, this
+      # step fails until someone looks at the new build and updates the hash. Both run on a runner with sudo, and the AppImage they make is
       # attested in `publish`, so an unknown build should stop the release.
       - name: Install linuxdeploy
         run: |
           mkdir -p tools
           cd tools
-          curl -fsSLO https://github.com/linuxdeploy/linuxdeploy/releases/download/continuous/linuxdeploy-x86_64.AppImage
+          curl -fsSLO https://github.com/linuxdeploy/linuxdeploy/releases/download/1-alpha-20251107-1/linuxdeploy-x86_64.AppImage
           curl -fsSLO https://github.com/linuxdeploy/linuxdeploy-plugin-qt/releases/download/continuous/linuxdeploy-plugin-qt-x86_64.AppImage
           sha256sum -c - <<'EOF'
-          8aea8da0f7f7039d2a2cecb14657d752a222a5e1d3825caeef186c82f751cdd1  linuxdeploy-x86_64.AppImage
+          c20cd71e3a4e3b80c3483cef793cda3f4e990aca14014d23c544ca3ce1270b4d  linuxdeploy-x86_64.AppImage
           cfc1055b2b9dbc08412b579f20990b7b41a17b61beaa5847dc9477c96c9e9617  linuxdeploy-plugin-qt-x86_64.AppImage
           EOF
           chmod +x linuxdeploy-x86_64.AppImage linuxdeploy-plugin-qt-x86_64.AppImage
@@ -241,7 +242,7 @@ jobs:
         run: |
           scripts/licence-bundle.sh AppDir/THIRD-PARTY-LICENCES.txt
           cp packaging/QT-SOURCE-OFFER.txt AppDir/
-          cp LICENSE COPYING.LESSER AppDir/
+          cp LICENSE packaging/COPYING.LESSER AppDir/
 
       # The Qt plugin deploys every plugin it finds for a module the app links,
       # and a plugin whose own dependency is missing fails the whole step. The
@@ -330,7 +331,7 @@ jobs:
         run: |
           scripts/licence-bundle.sh stage/THIRD-PARTY-LICENCES.txt
           cp packaging/QT-SOURCE-OFFER.txt stage/
-          cp LICENSE COPYING.LESSER stage/
+          cp LICENSE packaging/COPYING.LESSER stage/
 
       - name: Portable ZIP
         shell: pwsh
@@ -685,8 +686,9 @@ jobs:
       # from GitHub, attestations to record the result.
       id-token: write
       attestations: write
-    # always(), so that a failed AppImage - the one job allowed to fail - does
-    # not take the release with it. The step below reports what arrived.
+    # always(), so that one format that fails to build does not hold back the
+    # others. The step below reports what arrived, and running the failed job
+    # again publishes the rest.
     #
     # And then one exception to always(), because it has exactly one: when the
     # preflight job fails, every build job is skipped and this one would publish
@@ -712,7 +714,7 @@ jobs:
           mkdir -p meta
           nix develop --command reuse spdx -o meta/climat.spdx
           nix develop --command scripts/licence-bundle.sh meta/THIRD-PARTY-LICENCES.txt
-          cp packaging/QT-SOURCE-OFFER.txt COPYING.LESSER meta/
+          cp packaging/QT-SOURCE-OFFER.txt packaging/COPYING.LESSER meta/
 
       # By name, so an artefact some build step added on the side is never
       # gathered, attested and published with the rest.
@@ -785,7 +787,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
-            gh release view "$GITHUB_REF_NAME" --json body -q .body > body.md
+            # Without the report an earlier run left there, or running a
+            # failed job again would add a second one under the first.
+            gh release view "$GITHUB_REF_NAME" --json body -q .body \
+              | sed '/^### Artefacts/,$d' > body.md
             printf '\n\n' >> body.md
             cat artefact-report.md >> body.md
             gh release edit "$GITHUB_REF_NAME" --notes-file body.md

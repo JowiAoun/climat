@@ -51,7 +51,8 @@ docker run --rm \
     apt-get install --no-install-recommends -y -qq \
       build-essential cmake ninja-build pkg-config file \
       qt6-base-dev qt6-declarative-dev qt6-declarative-dev-tools \
-      libqt6sql6-sqlite libgl1-mesa-dev > /dev/null
+      libqt6sql6-sqlite libgl1-mesa-dev \
+      qt6-positioning-dev liblayershellqtinterface-dev libwayland-dev > /dev/null
 
     # Tests and the gallery are off: a package build should build the product.
     # Dev tools too, which is what drops --grab and --film from a shipped
@@ -60,7 +61,8 @@ docker run --rm \
       -DCMAKE_BUILD_TYPE=Release \
       -DCLIMAT_BUILD_TESTS=OFF \
       -DCLIMAT_BUILD_GALLERY=OFF \
-      -DCLIMAT_DEV_TOOLS=OFF
+      -DCLIMAT_DEV_TOOLS=OFF \
+      -DCMAKE_INSTALL_PREFIX=/usr
 
     cmake --build /src/build/deb
     cd /src/build/deb && cpack -G DEB

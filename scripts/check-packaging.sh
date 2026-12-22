@@ -122,6 +122,8 @@ if [ -x "$build_dir/daemon/climat-daemon" ]; then
       note "the service file declares Name=$declared and the daemon registers $registers"
     elif [ "${exec_line#/}" = "$exec_line" ]; then
       note "Exec= in the service file is not an absolute path: $exec_line"
+    elif [ "${exec_line##*/}" != "climat-daemon" ] || [ ! -x "$stage/bin/climat-daemon" ]; then
+      note "the service file starts $exec_line, and that is not what bin/climat-daemon installs"
     else
       echo "d-bus activation: $declared"
     fi
@@ -141,6 +143,18 @@ else
   if ! grep -qx "Icon=$app_id" "$desktop"; then
     note "Icon= in the desktop entry is not $app_id"
   fi
+fi
+
+# ---- the widget host's entry ------------------------------------------------
+if [ -x "$build_dir/widgets/climat-widget" ]; then
+  [ -x "$stage/bin/climat-widget" ] || note "climat-widget was built and not installed"
+  for entry in "$stage"/share/applications/*idget*.desktop; do
+    if [ ! -f "$entry" ]; then
+      note "climat-widget was built and installed no desktop entry"
+    else
+      desktop-file-validate "$entry" || note "desktop-file-validate rejected ${entry##*/}"
+    fi
+  done
 fi
 
 # ---- the AppStream component ------------------------------------------------
