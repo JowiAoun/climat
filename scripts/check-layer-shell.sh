@@ -114,6 +114,10 @@ echo "refuses when it cannot pin: ok"
 # a workstation can run. Overridable, because on a machine with a GPU the GL path
 # is the one users are actually on.
 #
+# QT_QUICK_BACKEND=software is the same choice for the tiles. Without EGL, Qt
+# makes the surface, paints nothing on it and does not exit, and the photograph
+# below then blames the anchor.
+#
 # ---- and why the teardown waits rather than sleeps ---------------------------
 #
 # A fixed `sleep 6` before the screenshot is a bet on how long Qt takes to start,
@@ -161,6 +165,7 @@ TEARDOWN
     WLR_BACKENDS=headless \
     WLR_LIBINPUT_NO_DEVICES=1 \
     WLR_RENDERER="${WLR_RENDERER:-pixman}" \
+    QT_QUICK_BACKEND="${QT_QUICK_BACKEND:-software}" \
     LIBGL_ALWAYS_SOFTWARE="${LIBGL_ALWAYS_SOFTWARE:-1}" \
         timeout 120 sway -d -c "$run/$name.conf" > "$run/$name.log" 2>&1 \
         || fail "sway exited non-zero for case '$name'"
