@@ -24,7 +24,8 @@
       "package-name": "climat",
       "changelog-path": "CHANGELOG.md",
       "extra-files": [
-        "CMakeLists.txt"
+        "CMakeLists.txt",
+        "README.md"
       ]
     }
   }

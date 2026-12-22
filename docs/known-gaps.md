@@ -130,7 +130,7 @@ observation is rebuilt from the hour the reader is standing in.
 
 **The fixtures always take the second branch.** `tests/fixtures/wire/toronto.json`
 carries `recordedAt: 12:28` and a `current.time` of `06:30`, six hours apart, so
-every one of the fifty-three golden images and every test that loads a fixture
+every one of the fifty-two golden images and every test that loads a fixture
 photographs the fallback. The branch the app takes on every real run has no
 picture of it anywhere.
 
@@ -194,6 +194,29 @@ whatever it finds, or deciding that a touch device never gets the desktop page
 
 ---
 
+## There is no map
+
+There is no radar and no map of any kind. The phone had a Maps tab that said so,
+and it came out before 0.2.0: a tab that opens on "not built yet" is worse than
+no tab. The radar feeds are free and documented in
+[`02-data-sources.md`](02-data-sources.md).
+
+What is missing is a map to draw them on. Every tile server asks for a key, an
+account or a promise about traffic, and this app has none of the three to give.
+Closing it means picking a source of map tiles this project can keep to the terms
+of, and then drawing the radar over it.
+
+---
+
+## The app is in English only
+
+Every string goes through Qt's translation tools and `scripts/i18n.sh` keeps the
+list up to date, so a translator has something to work from. No language has been
+translated. Warnings are the one exception to the interface language: they come
+in the words of the service that issued them.
+
+---
+
 ## `SafeArea` is a constant below Qt 6.9
 
 `Theme.metric.navSafeArea` is 12 px, and on a real phone the gesture strip is
@@ -218,9 +241,9 @@ measurement was taken on Plasma.**
 The tiles reach a desktop two different ways and both of them work:
 
 - **GNOME.** A shell extension spawns `climat-widget`, adopts the window,
-  re-types it as a dock and lowers it. Mutter exposes no protocol for this, so
-  there is no other way in. Measured by hand on GNOME Shell 46, Wayland - see
-  `docs/widgets.md`.
+  re-types it as a desktop window and lowers it. Mutter exposes no protocol for this, so
+  there is no other way in. Measured by hand on GNOME Shell 46, Wayland, with
+  an earlier window type - see `docs/widgets.md`.
 - **Everywhere else.** `climat-widget --pin` asks the compositor for a
   `zwlr_layer_shell_v1` surface and places itself. Measured in CI, against a
   real headless wlroots compositor, by `scripts/check-layer-shell.sh`.

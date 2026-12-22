@@ -9,10 +9,12 @@
 
 ![Climat on a phone, a tablet and a desktop](docs/images/hero.png)
 
+<!-- x-release-please-start-version -->
 **Status: early. Version 0.1.0, and the version number is honest.** This
 installs, runs and shows you real weather, and several things the plan calls for
 are not built yet. [What is missing](docs/known-gaps.md) is written down rather
 than left to be discovered.
+<!-- x-release-please-end -->
 
 Every image in this README is rendered from the running application by
 `scripts/shots.sh`, and CI re-renders and diffs them. They cannot drift from
@@ -106,16 +108,20 @@ with `SHA256SUMS` and build provenance beside it.
 distribution, including Ubuntu 24.04, which ships Qt 6.4 and cannot run the
 `.deb`.
 
+<!-- x-release-please-start-version -->
 ```sh
 flatpak install --user ./climat-0.1.0-x86_64.flatpak
 flatpak run io.github.JowiAoun.Climat
 ```
+<!-- x-release-please-end -->
 
 **Debian 13 / Ubuntu 26.04 or newer**, using the distribution's own Qt:
 
+<!-- x-release-please-start-version -->
 ```sh
 sudo apt install ./climat_0.1.0_amd64.deb
 ```
+<!-- x-release-please-end -->
 
 It declares `libqt6core6t64 (>= 6.8.2)` and apt will refuse to install it on
 anything older. That is the intended behaviour: a package that installed and
@@ -132,11 +138,13 @@ The [mitigations](docs/known-gaps.md) are listed in the order they should be
 attempted; in the meantime every release carries `SHA256SUMS` and GitHub build
 provenance:
 
+<!-- x-release-please-start-version -->
 ```sh
 gh attestation verify climat-0.1.0-windows-x64.msi --repo JowiAoun/climat \
   --source-ref refs/tags/v0.1.0 \
   --signer-workflow JowiAoun/climat/.github/workflows/release.yml
 ```
+<!-- x-release-please-end -->
 
 That proves the file came out of this repository's release workflow at a named
 commit. The last two flags make it fail for a test build made from a branch. It is weaker than a signature in one way (Windows does not
@@ -207,7 +215,7 @@ CMake options.
 nix develop --command ctest --test-dir build/dev --output-on-failure
 ```
 
-42 tests, 318 QML assertions among them, and 53 golden images compared byte
+61 tests, about 500 QML cases among them, and 52 golden images compared byte
 for byte.
 The component gallery is a second binary and the fastest way to look at
 anything in isolation:
@@ -242,7 +250,7 @@ Weather from [Open-Meteo](https://open-meteo.com/) (CC-BY 4.0), which aggregates
 ECMWF, NOAA, DWD, Météo-France, the UK Met Office and fourteen more national
 services; in Canada, ECCC's GEM and ECMWF's IFS through Open-Meteo as well;
 [MET Norway](https://api.met.no/) as fallback; alerts from
-[ECCC](https://api.weather.gc.ca/) ([ECCC Data Server End-use Licence](https://eccc-msc.github.io/open-data/licence/readme_en/)) and
+[ECCC](https://api.weather.gc.ca/) ([ECCC Data Server End-use Licence](https://eccc-msc.github.io/open-data/en/licence/)) and
 the [US National Weather Service](https://api.weather.gov/) (public domain);
 place names from [GeoNames](https://www.geonames.org/) (CC-BY 4.0).
 

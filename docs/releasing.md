@@ -40,8 +40,10 @@ AppStream component declares stay 404. Both set on 2026-09-30.
 1. Merge work into `main` with conventional-commit messages. You already do.
 2. `release-please` keeps a pull request open titled **chore(main): release
    X.Y.Z**. It accumulates every commit since the last tag.
-3. **The release PR will be red.** Add the AppStream release note (below).
-4. Merge it. `release-please` tags `vX.Y.Z` and creates the GitHub Release.
+3. When everything for the version is on `main`, add the AppStream release note
+   to the pull request's own branch (below). Do it last: every push to `main`
+   rebuilds that branch and throws the note away.
+4. Merge it once CI is green. `release-please` tags `vX.Y.Z` and creates the GitHub Release.
 5. `release-please` then starts `release.yml` on that tag, which builds every
    artefact and attaches them to the release. It has to start it by hand: a
    tag made with the workflow's own token starts no workflow by itself.
@@ -51,10 +53,11 @@ has gone wrong and tagging by hand will hide it.
 
 ## The one manual step, and why it is not automated
 
-`release-please` rewrites exactly one thing: the version on the line in
-`CMakeLists.txt` marked `# x-release-please-version`. Everything downstream -
+`release-please` rewrites the version in two files: on the line in
+`CMakeLists.txt` marked `# x-release-please-version`, and in the README between
+its `x-release-please` comments. Everything the program and the packages say -
 `CLIMAT_VERSION`, the `.deb` version, the MSI `ProductVersion`, the MET Norway
-User-Agent - reads from there, so one edit moves all of them.
+User-Agent - reads from the first, so one edit moves all of them.
 
 It does **not** write the AppStream release note, and `packaging/CMakeLists.txt`
 fails the configure step until somebody does:
@@ -66,7 +69,17 @@ packaging/linux/climat.metainfo.xml.in says 0.1.0.
 
 So the review of a release PR is: read the generated changelog, then write the
 human version of it into `packaging/linux/climat.metainfo.xml.in` as a new
-`<release>` block at the top of `<releases>`.
+`<release>` block at the top of `<releases>`:
+
+1. Run `git fetch origin && git switch release-please--branches--main--components--climat`.
+2. Add the block, with today's date. Keep the text under 500 characters, because
+   it is also "What's new" on Google Play.
+3. Run `scripts/play.sh check` inside `nix develop`, then commit and push.
+4. CI may wait for approval, since a bot opened the pull request. Approve the run
+   from its page in the Actions tab.
+
+The note cannot go on `main` first. The version there is still the old one, and
+the configure step refuses a note that is newer than the program.
 
 That is deliberate. The `<releases>` block is what GNOME Software and KDE
 Discover show a user deciding whether to update - curated prose, in the voice
@@ -91,7 +104,7 @@ the worst moment to notice it.
 | `climat.spdx` | `reuse spdx` | SBOM, from the SPDX headers CI already gates |
 | `THIRD-PARTY-LICENCES.txt` | `scripts/licence-bundle.sh` | |
 | `QT-SOURCE-OFFER.txt` | committed, copied | LGPLv3 obligation |
-| `COPYING.LESSER` | committed, copied | the LGPLv3 text, beside every build that bundles Qt; also built into the app, which shows it under About |
+| `COPYING.LESSER` | committed in `packaging/`, copied | the LGPLv3 text, beside every build that bundles Qt; also built into the app, which shows it under About |
 | build provenance | `actions/attest-build-provenance` | `gh attestation verify`, over everything in `dist/` |
 | the store screenshots | `scripts/store-shots.sh`, deployed to Pages | the four URLs the AppStream component declares |
 
