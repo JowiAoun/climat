@@ -69,6 +69,7 @@
 #include <QCommandLineParser>
 #include <QCoreApplication>
 #include <QDateTime>
+#include <QDeadlineTimer>
 #include <QEventLoop>
 #include <QFuture>
 #include <QFutureWatcher>
@@ -76,11 +77,14 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QLocale>
+#include <QRandomGenerator>
 #include <QSettings>
 #include <QTextStream>
 #include <QTimeZone>
 #include <QTimer>
 
+#include <algorithm>
+#include <chrono>
 #include <cstdio>
 #include <memory>
 #include <optional>
@@ -107,7 +111,7 @@ constexpr int kForecastDays     = 16;
 // future deadlocks. This spins a local loop until the future finishes or the
 // timer fires. `std::nullopt` is the timeout.
 template <typename T>
-std::optional<T> await(QFuture<T> future, int timeoutMs)
+std::optional<T> await(QFuture<T> future, const QDeadlineTimer &deadline)
 {
     if (!future.isFinished()) {
         QEventLoop        loop;
@@ -117,7 +121,7 @@ std::optional<T> await(QFuture<T> future, int timeoutMs)
         QObject::connect(&watcher, &QFutureWatcherBase::finished, &loop, &QEventLoop::quit);
         QObject::connect(&timer, &QTimer::timeout, &loop, &QEventLoop::quit);
         watcher.setFuture(future);
-        timer.start(timeoutMs);
+        timer.start(std::max(1, int(deadline.remainingTime())));
         loop.exec();
     }
     if (!future.isFinished())
@@ -325,6 +329,17 @@ QJsonObject hourJson(const HourlyPoint &h, const QTimeZone &zone)
     return out;
 }
 
+// Empty on a day with no crossing, which the provider sends as midnight.
+QDateTime sunriseOf(const DailyPoint &d)
+{
+    return d.sunNeverRises() || d.sunNeverSets() ? QDateTime() : d.sunrise;
+}
+
+QDateTime sunsetOf(const DailyPoint &d)
+{
+    return d.sunNeverRises() || d.sunNeverSets() ? QDateTime() : d.sunset;
+}
+
 QJsonObject dayJson(const DailyPoint &d, const QTimeZone &zone)
 {
     QJsonObject out;
@@ -339,9 +354,10 @@ QJsonObject dayJson(const DailyPoint &d, const QTimeZone &zone)
     out.insert(QStringLiteral("windDirectionDominant"), json(d.windDirectionDominant));
     out.insert(QStringLiteral("uvIndexMax"), json(d.uvIndexMax));
     out.insert(QStringLiteral("weatherCode"), json(d.weatherCode));
-    out.insert(QStringLiteral("condition"), condition(d.weatherCode, true));
-    out.insert(QStringLiteral("sunrise"), json(d.sunrise, zone));
-    out.insert(QStringLiteral("sunset"), json(d.sunset, zone));
+    out.insert(QStringLiteral("condition"), condition(d.weatherCode, !d.sunNeverRises()));
+    out.insert(QStringLiteral("daylightSeconds"), json(d.daylightSeconds));
+    out.insert(QStringLiteral("sunrise"), json(sunriseOf(d), zone));
+    out.insert(QStringLiteral("sunset"), json(sunsetOf(d), zone));
     return out;
 }
 
@@ -409,7 +425,7 @@ struct Engine {
     QObject owner;
 };
 
-std::unique_ptr<Engine> buildEngine(const QString &fixtureName)
+std::unique_ptr<Engine> buildEngine(const QString &fixtureName, int timeoutMs)
 {
     auto engine = std::make_unique<Engine>();
 
@@ -440,6 +456,14 @@ std::unique_ptr<Engine> buildEngine(const QString &fixtureName)
 
     engine->http = std::make_unique<HttpClient>(engine->clock.get());
     engine->http->setValidatorStore(engine->cache.get());
+    // The app can wait out half a minute of retries behind a screen that is
+    // already drawn. A command has one deadline, and inside it there has to be
+    // time to fall back on the cache or on MET Norway.
+    BackoffPolicy oneRetry;
+    oneRetry.base       = std::chrono::milliseconds(300);
+    oneRetry.maxRetries = 1;
+    engine->http->setBackoffPolicy(oneRetry, QRandomGenerator::global()->generate());
+    engine->http->setTransferTimeout(std::chrono::milliseconds(std::max(1000, timeoutMs / 4)));
     engine->registry = std::make_unique<ProviderRegistry>();
 
     auto *openMeteo = new OpenMeteoForecastProvider(engine->http.get(), engine->clock.get(),
@@ -470,7 +494,7 @@ std::unique_ptr<Engine> buildEngine(const QString &fixtureName)
 // `--place` empty: the app's current place, then its home. A number: a saved
 // place by its id. Anything else: a search, whose first answer is used and
 // NOT saved - the app's list is the app's.
-Result<Place> resolvePlace(Engine &engine, const QString &asked, int timeoutMs)
+Result<Place> resolvePlace(Engine &engine, const QString &asked, const QDeadlineTimer &deadline)
 {
     if (engine.fixtureMode)
         return engine.fixture.place;
@@ -487,6 +511,8 @@ Result<Place> resolvePlace(Engine &engine, const QString &asked, int timeoutMs)
                                     "--place <name>"));
     }
 
+    // A number that is no saved place falls through to the search, which knows
+    // postal codes.
     bool         numeric = false;
     const qint64 id      = asked.toLongLong(&numeric);
     if (numeric) {
@@ -495,9 +521,6 @@ Result<Place> resolvePlace(Engine &engine, const QString &asked, int timeoutMs)
             if (place.id == id)
                 return place;
         }
-        return Error(ErrorKind::NotFound,
-                     QStringLiteral("no saved place has id %1 - `climat-cli places` lists them")
-                         .arg(id));
     }
 
     GeocodeQuery query;
@@ -505,7 +528,7 @@ Result<Place> resolvePlace(Engine &engine, const QString &asked, int timeoutMs)
     query.count = 1;
 
     const std::optional<Result<QList<Place>>> found =
-        await(engine.geocoder->search(query), timeoutMs);
+        await(engine.geocoder->search(query), deadline);
     if (!found.has_value())
         return Error(ErrorKind::Timeout, QStringLiteral("the search for \"%1\" timed out").arg(asked));
     if (!*found)
@@ -570,7 +593,7 @@ int printPlaces(Engine &engine, const Run &run, QTextStream &out)
 }
 
 int printNow(const Forecast &forecast, const QString &servedBy, const QList<Alert> &alerts,
-             const Place &place, const Preferences &prefs, const Run &run, const QDateTime &now,
+             const QString &alertsStatus, const Place &place, const Preferences &prefs, const Run &run, const QDateTime &now,
              QTextStream &out)
 {
     const QTimeZone         zone = forecast.timeZone.isValid() ? forecast.timeZone : QTimeZone::utc();
@@ -586,6 +609,7 @@ int printNow(const Forecast &forecast, const QString &servedBy, const QList<Aler
         for (const Alert &alert : alerts)
             warnings.append(alertJson(alert, zone));
         root.insert(QStringLiteral("alerts"), warnings);
+        root.insert(QStringLiteral("alertsStatus"), alertsStatus);
         out << QJsonDocument(root).toJson(QJsonDocument::Indented);
         return 0;
     }
@@ -633,6 +657,8 @@ int printNow(const Forecast &forecast, const QString &servedBy, const QList<Aler
     for (const Alert &alert : alerts) {
         QString line = alert.event + QStringLiteral(" (") + alertSeverityName(alert.severity)
                        + QLatin1Char(')');
+        if (alert.phaseAt(now) == AlertPhase::Pending)
+            line += QStringLiteral(" · from ") + until(prefs, alert.onset, now, zone);
         if (alert.hazardEnd().isValid())
             line += QStringLiteral(" · until ") + until(prefs, alert.hazardEnd(), now, zone);
         const qsizetype seen = lines.indexOf(line);
@@ -781,8 +807,8 @@ int printDaily(const Forecast &forecast, const Preferences &prefs, const Run &ru
                 << cell(d.precipitationProbabilityMax) << ',' << cell(d.snowfallSum) << ','
                 << cell(d.windSpeedMax) << ',' << cell(d.windGustMax) << ','
                 << cell(d.windDirectionDominant) << ',' << cell(d.uvIndexMax) << ','
-                << cell(d.weatherCode) << ',' << text(condition(d.weatherCode, true)) << ','
-                << json(d.sunrise, zone).toString() << ',' << json(d.sunset, zone).toString() << '\n';
+                << cell(d.weatherCode) << ',' << text(condition(d.weatherCode, !d.sunNeverRises())) << ','
+                << json(sunriseOf(d), zone).toString() << ',' << json(sunsetOf(d), zone).toString() << '\n';
         }
         return 0;
     }
@@ -794,7 +820,7 @@ int printDaily(const Forecast &forecast, const Preferences &prefs, const Run &ru
                                               : locale.toString(d.date, QStringLiteral("ddd d MMM"));
         out << label.leftJustified(12) << "  " << shown(prefs, Q::Temperature, d.temperatureMax).rightJustified(6)
             << " / " << shown(prefs, Q::Temperature, d.temperatureMin).leftJustified(6) << "  "
-            << condition(d.weatherCode, true).leftJustified(22);
+            << condition(d.weatherCode, !d.sunNeverRises()).leftJustified(22);
         if (d.precipitationProbabilityMax.has_value())
             out << percent(d.precipitationProbabilityMax).rightJustified(5);
         else
@@ -829,7 +855,9 @@ int main(int argc, char *argv[])
                        "Text output uses the units and clock the app's preferences chose.\n"
                        "--json and --csv are canonical: °C, km/h, hPa, km, mm, ISO 8601."));
     parser.addHelpOption();
-    parser.addVersionOption();
+    const QCommandLineOption versionOption({ QStringLiteral("v"), QStringLiteral("version") },
+                                           QStringLiteral("Displays version information."));
+    parser.addOption(versionOption);
     parser.addPositionalArgument(QStringLiteral("command"), QStringLiteral("now | hourly | daily | places"));
     parser.addPositionalArgument(QStringLiteral("count"), QStringLiteral("hours or days"), QStringLiteral("[N]"));
 
@@ -857,7 +885,16 @@ int main(int argc, char *argv[])
     parser.addOption(unitsOption);
     parser.addOption(fixtureOption);
     parser.addOption(timeoutOption);
-    parser.process(app);
+    if (!parser.parse(app.arguments())) {
+        std::fprintf(stderr, "climat-cli: %s\n", qPrintable(parser.errorText()));
+        return kExitUsage;
+    }
+    if (parser.isSet(versionOption)) {
+        std::printf("climat-cli %s\n", CLIMAT_VERSION);
+        return 0;
+    }
+    if (parser.isSet(QStringLiteral("help")))
+        parser.showHelp(0);
 
     const QStringList positional = parser.positionalArguments();
     if (positional.isEmpty()) {
@@ -910,6 +947,12 @@ int main(int argc, char *argv[])
         return kExitUsage;
     }
 
+    if (positional.size() > (wantsCount ? 2 : 1)) {
+        std::fprintf(stderr, "climat-cli: \"%s\" is one word too many. A place goes after --place.\n",
+                     qPrintable(positional.constLast()));
+        return kExitUsage;
+    }
+
     run.count = run.command == QLatin1String("hourly") ? 12 : 7;
     if (wantsCount && positional.size() > 1) {
         bool      ok  = false;
@@ -923,24 +966,39 @@ int main(int argc, char *argv[])
 
     QTextStream out(stdout);
 
-    std::unique_ptr<Engine> engine = buildEngine(run.fixture);
+    std::unique_ptr<Engine> engine = buildEngine(run.fixture, run.timeoutMs);
 
     if (run.command == QLatin1String("places"))
         return printPlaces(*engine, run, out);
 
-    const Result<Place> place = resolvePlace(*engine, run.place, run.timeoutMs);
+    // One deadline for all of it, however many requests that takes.
+    const QDeadlineTimer deadline(run.timeoutMs);
+
+    const Result<Place> place = resolvePlace(*engine, run.place, deadline);
     if (!place) {
         std::fprintf(stderr, "climat-cli: %s\n", qPrintable(place.error().toString()));
-        return place.errorKind() == ErrorKind::Timeout ? kExitTimeout : kExitNoPlace;
+        switch (place.errorKind()) {
+        case ErrorKind::Timeout:  return kExitTimeout;
+        case ErrorKind::NotFound: return kExitNoPlace;
+        default:                  return kExitFetch;
+        }
     }
 
     ForecastRequest request;
     request.coord    = place.value().coordinate;
     request.days     = kForecastDays;
-    request.timeZone = QTimeZone(place.value().timezone.toUtf8());
+    request.timeZone = place.value().zone();
+
+    // `now` also asks for the warnings, beside the forecast and not after it.
+    std::optional<QFuture<Result<AlertAnswer>>> asked;
+    if (run.command == QLatin1String("now")) {
+        AlertRequest alertRequest;
+        alertRequest.coord = place.value().coordinate;
+        asked = engine->registry->fetchAlerts(alertRequest);
+    }
 
     const std::optional<Result<ForecastAnswer>> forecast =
-        await(engine->registry->fetchForecast(request), run.timeoutMs);
+        await(engine->registry->fetchForecast(request), deadline);
     if (!forecast.has_value()) {
         std::fprintf(stderr, "climat-cli: no answer within %d ms.\n", run.timeoutMs);
         return kExitTimeout;
@@ -958,30 +1016,34 @@ int main(int argc, char *argv[])
     if (run.command == QLatin1String("daily"))
         return printDaily(forecast->value().value, prefs, run, now, out);
 
-    // `now` also asks for the warnings, which fan out rather than fall back and
-    // may be absent where nobody covers the place - in which case there is
-    // nothing to print and nothing to apologise for.
-    AlertRequest alertRequest;
-    alertRequest.coord = place.value().coordinate;
-
+    // Silence would be read as "no warnings", which is the one thing this must
+    // never say when it does not know. Unsupported is the ordinary case: most of
+    // the world has no service Climat reads, and there is nothing to report.
     QList<Alert> inForce;
-    const std::optional<Result<AlertAnswer>> alerts =
-        await(engine->registry->fetchAlerts(alertRequest), run.timeoutMs);
+    QString      alertsStatus = QStringLiteral("checked");
+    const std::optional<Result<AlertAnswer>> alerts = await(*asked, deadline);
 
     if (!alerts.has_value()) {
-        // Silence here would be indistinguishable from "no warnings", which is
-        // the one thing this feature must never say when it does not know.
+        alertsStatus = QStringLiteral("unavailable");
         std::fputs("climat-cli: the warnings could not be checked (timed out).\n", stderr);
     } else if (*alerts) {
         inForce = alerts->value().value.displayableAt(now);
-    } else if (alerts->errorKind() != ErrorKind::Unsupported) {
-        // Unsupported is the ordinary case - most of the world has no covering
-        // provider and the app hides the feature. Anything else is a service
-        // we should have been able to reach and could not.
+        if (!alerts->value().value.complete) {
+            alertsStatus = QStringLiteral("incomplete");
+            QStringList missing;
+            for (const ProviderFailure &failure : alerts->value().failures)
+                missing.append(failure.providerId);
+            std::fprintf(stderr, "climat-cli: some warnings could not be checked (no answer from %s).\n",
+                         qPrintable(missing.join(QStringLiteral(", "))));
+        }
+    } else if (alerts->errorKind() == ErrorKind::Unsupported) {
+        alertsStatus = QStringLiteral("uncovered");
+    } else {
+        alertsStatus = QStringLiteral("unavailable");
         std::fprintf(stderr, "climat-cli: the warnings could not be checked: %s\n",
                      qPrintable(alerts->error().toString()));
     }
 
-    return printNow(forecast->value().value, forecast->value().servedBy, inForce, place.value(), prefs,
-                    run, now, out);
+    return printNow(forecast->value().value, forecast->value().servedBy, inForce, alertsStatus,
+                    place.value(), prefs, run, now, out);
 }

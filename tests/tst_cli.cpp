@@ -57,6 +57,8 @@ private Q_SLOTS:
     void theConditionAgreesWithTheHourEvenOnAFreshBlock();
     void aPlaceCannotBeChosenAgainstAFixture();
     void anUnknownCommandIsAUsageError();
+    void aWordTooManyIsAUsageError();
+    void theVersionIsTheCommandsOwn();
     void jsonAndCsvTogetherIsAUsageError();
 
 private:
@@ -180,6 +182,7 @@ void TestCli::nowAsJsonIsCanonicalAndShaped()
     QCOMPARE(root.value(QStringLiteral("place")).toObject().value(QStringLiteral("name")).toString(),
              QStringLiteral("Toronto"));
     QVERIFY(root.contains(QStringLiteral("servedBy")));
+    QCOMPARE(root.value(QStringLiteral("alertsStatus")).toString(), QStringLiteral("checked"));
     QVERIFY(root.contains(QStringLiteral("fetchedAt")));
     QVERIFY(root.value(QStringLiteral("alerts")).isArray());
 
@@ -411,6 +414,26 @@ void TestCli::anUnknownCommandIsAUsageError()
 
     const Outcome none = run({});
     QCOMPARE(none.exitCode, 2);
+}
+
+void TestCli::aWordTooManyIsAUsageError()
+{
+    // `climat-cli now Lisbon` answered with the saved place, as if it were Lisbon.
+    const Outcome got = run({ QStringLiteral("--fixture"), QStringLiteral("toronto"),
+                              QStringLiteral("now"), QStringLiteral("Lisbon") });
+    QCOMPARE(got.exitCode, 2);
+    QVERIFY2(got.stdErr.contains("--place"), got.stdErr.constData());
+
+    const Outcome negative = run({ QStringLiteral("--fixture"), QStringLiteral("toronto"),
+                                   QStringLiteral("hourly"), QStringLiteral("-3") });
+    QCOMPARE(negative.exitCode, 2);
+}
+
+void TestCli::theVersionIsTheCommandsOwn()
+{
+    const Outcome got = run({ QStringLiteral("--version") });
+    QCOMPARE(got.exitCode, 0);
+    QVERIFY2(got.stdOut.startsWith("climat-cli "), got.stdOut.constData());
 }
 
 void TestCli::jsonAndCsvTogetherIsAUsageError()
