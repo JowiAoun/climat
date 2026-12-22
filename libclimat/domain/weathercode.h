@@ -51,18 +51,19 @@
 
 namespace climat {
 
-// The six shapes app/qml/Climat/precip.js knows how to draw, plus None.
+// The seven kinds app/qml/Climat/precip.js knows how to draw, plus None.
 //
 // Not a meteorological taxonomy: precip.js says so in its own header - "two
 // kinds of falling water that look different get two entries, and two that
-// look the same share one". Freezing drizzle is drizzle here because it falls
-// like drizzle; that it freezes on contact is a hazard the alert layer
-// reports, not a difference in the particle field.
+// look the same share one". Freezing rain is the exception. It is drawn like
+// sleet and named apart from it, because sleet bounces and freezing rain coats
+// a road, and only one of those is what the forecast said.
 enum class PrecipitationType {
     None,
     Drizzle,
     Rain,
     Sleet,
+    Freezing,
     Snow,
     Hail,
     Thunder,

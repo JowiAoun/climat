@@ -371,6 +371,7 @@ var precip = {
         drizzle: "#4f9ad4",
         rain:    "#4f9ad4",
         sleet:   "#7ba6cf",
+        freezing: "#7ba6cf",
         snow:    "#a9c8e8",
         hail:    "#b8d2ec",
         thunder: "#5d7ed0"
@@ -381,6 +382,7 @@ var precip = {
         drizzle: "#7fa0c0",
         rain:    "#6d93b8",
         sleet:   "#5d86ad",
+        freezing: "#5d86ad",
         snow:    "#8fadc9",
         hail:    "#3f6b9c",
         thunder: "#4a7099"

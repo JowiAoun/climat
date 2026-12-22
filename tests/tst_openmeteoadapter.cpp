@@ -260,13 +260,13 @@ void TestOpenMeteoAdapter::aMoonThatDoesNotRiseIsAbsentAndNotAnError()
 
 void TestOpenMeteoAdapter::theWmoCodeBecomesAPrecipitationTypeAndAGlyph()
 {
-    // The six types precip.js draws, from the codes the brief maps them from.
+    // The seven types precip.js draws, from the codes the brief maps them from.
     QCOMPARE(precipitationTypeFor(51), PrecipitationType::Drizzle);
-    QCOMPARE(precipitationTypeFor(57), PrecipitationType::Drizzle);
+    QCOMPARE(precipitationTypeFor(57), PrecipitationType::Freezing);
     QCOMPARE(precipitationTypeFor(61), PrecipitationType::Rain);
     QCOMPARE(precipitationTypeFor(82), PrecipitationType::Rain);
-    QCOMPARE(precipitationTypeFor(66), PrecipitationType::Sleet);
-    QCOMPARE(precipitationTypeFor(67), PrecipitationType::Sleet);
+    QCOMPARE(precipitationTypeFor(66), PrecipitationType::Freezing);
+    QCOMPARE(precipitationTypeFor(67), PrecipitationType::Freezing);
     QCOMPARE(precipitationTypeFor(71), PrecipitationType::Snow);
     QCOMPARE(precipitationTypeFor(86), PrecipitationType::Snow);
     QCOMPARE(precipitationTypeFor(95), PrecipitationType::Thunder);

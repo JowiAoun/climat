@@ -23,12 +23,13 @@ QString tr(const char *source)
 
 QString precipitationTypeName(PrecipitationType type)
 {
-    // The six entries of precip.js's TYPES array, spelled its way.
+    // The seven entries of precip.js's TYPES array, spelled its way.
     switch (type) {
     case PrecipitationType::None:    return {};
     case PrecipitationType::Drizzle: return QStringLiteral("drizzle");
     case PrecipitationType::Rain:    return QStringLiteral("rain");
     case PrecipitationType::Sleet:   return QStringLiteral("sleet");
+    case PrecipitationType::Freezing: return QStringLiteral("freezing");
     case PrecipitationType::Snow:    return QStringLiteral("snow");
     case PrecipitationType::Hail:    return QStringLiteral("hail");
     case PrecipitationType::Thunder: return QStringLiteral("thunder");
@@ -64,14 +65,16 @@ PrecipitationType precipitationTypeFor(int wmoCode)
     // a different thing at two) and grouping by number would hide that.
     switch (wmoCode) {
     case 51: case 53: case 55:          // drizzle, light → dense
-    case 56: case 57:                   // freezing drizzle
         return PrecipitationType::Drizzle;
 
     case 61: case 63: case 65:          // rain, slight → heavy
     case 80: case 81: case 82:          // rain showers, slight → violent
         return PrecipitationType::Rain;
 
-    case 66: case 67:                   // freezing rain - ice, and it reads as sleet
+    case 56: case 57:                   // freezing drizzle
+    case 66: case 67:                   // freezing rain
+        return PrecipitationType::Freezing;
+
     case 68: case 69:                   // rain or drizzle and snow, mixed
     case 83: case 84:                   // showers of rain and snow, mixed
         return PrecipitationType::Sleet;
@@ -143,13 +146,13 @@ ConditionKind conditionFor(int wmoCode, bool isDay)
         return ConditionKind::Fog;
 
     case 51: case 53: case 55:
-    case 56: case 57:
         return ConditionKind::Drizzle;
 
     case 61: case 63: case 65:
     case 80: case 81: case 82:
         return isDay ? ConditionKind::Rain : ConditionKind::RainNight;
 
+    case 56: case 57:
     case 66: case 67:
     case 68: case 69:
     case 83: case 84:

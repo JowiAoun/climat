@@ -35,7 +35,7 @@ var SNOW_HEAVY    = 2.5;
 // falling water that look different get two entries, and two that look the same
 // share one. `thunder` and `hail` are in the list and were never derivable from
 // an amount and a temperature - they come from the provider's weather code.
-var TYPES = ["drizzle", "rain", "sleet", "snow", "hail", "thunder"];
+var TYPES = ["drizzle", "rain", "sleet", "freezing", "snow", "hail", "thunder"];
 var LEVELS = ["light", "moderate", "heavy"];
 
 function intensityFor(type, mm) {
@@ -104,7 +104,7 @@ function uniform(count, type, intensity) {
 
 var _NOUN = {
     drizzle: "drizzle", rain: "rain", sleet: "sleet",
-    snow: "snow", hail: "hail", thunder: "thunderstorms"
+    freezing: "freezing rain", snow: "snow", hail: "hail", thunder: "thunderstorms"
 };
 
 function label(type, intensity) {
@@ -143,7 +143,7 @@ function label(type, intensity) {
 // around it would light up the whole afternoon.
 var _FAMILY = {
     drizzle: "rain", rain: "rain",
-    sleet: "sleet", snow: "snow", hail: "hail", thunder: "thunder"
+    sleet: "sleet", freezing: "freezing", snow: "snow", hail: "hail", thunder: "thunder"
 };
 
 function family(type) {
@@ -161,7 +161,7 @@ function family(type) {
 // way round read "Rain" - and providers round consecutive hours to the same
 // tenth of a millimetre often enough that this was the common case, not the
 // pathological one.
-var _RANK = { drizzle: 0, rain: 1, sleet: 1, snow: 1, hail: 2, thunder: 2 };
+var _RANK = { drizzle: 0, rain: 1, sleet: 1, freezing: 1, snow: 1, hail: 2, thunder: 2 };
 
 function _rank(type) {
     return _RANK[type] !== undefined ? _RANK[type] : 0;
@@ -283,6 +283,10 @@ var STYLE = {
     // drops down as pellets instead, which at this size is the only thing that
     // separates the two.
     sleet:   { kind: "streak", count:  5, len: [7, 15],    width: 1.4, alpha: 0.64,
+               rate: [1.00, 1.40], splash: 0.45, slant: 8,
+               mixShare: 0.45, mixSize: [1.8, 3.2] },
+    // Drawn as sleet is. The two differ in what they do to the ground.
+    freezing: { kind: "streak", count:  5, len: [7, 15],   width: 1.4, alpha: 0.64,
                rate: [1.00, 1.40], splash: 0.45, slant: 8,
                mixShare: 0.45, mixSize: [1.8, 3.2] },
     thunder: { kind: "streak", count:  8, len: [20, 40],   width: 1.2, alpha: 0.64,
