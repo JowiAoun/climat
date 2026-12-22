@@ -1,118 +1,136 @@
 // SPDX-FileCopyrightText: 2026 Jowi Aoun
 // SPDX-License-Identifier: GPL-3.0-or-later
-// A month of forecasts, four days to a row.
+// The forecast laid out on a calendar, one column a weekday.
 //
-// Not a seven-column calendar grid, and that is the interesting decision here.
-// A week grid puts the weekday alignment first: Mondays stack under Mondays,
-// and the shape of the month is legible. It also gives every cell a seventh of
-// the screen - 52 px on a phone - which is enough for a date and nothing else.
+// Only the weeks that have a forecast in them. A forecast reaches about two
+// weeks, so a whole month is mostly days nothing is known about: on the 31st it
+// was thirty of them, and the one with numbers was at the bottom of the screen.
 //
-// This is a forecast, not a diary. What the reader wants from it is "when is
-// the warm stretch" and "which days are wet", and both are read by scanning
-// numbers and icons rather than by looking up a Tuesday. Four columns give
-// each day 90 px, which fits a condition, a high and a low; the weekday is
-// written in the cell rather than implied by the column. The reference makes
-// the same trade.
+// A seventh of a phone is 47 px, which fits a date, a condition, a high and a
+// low when they stack. The weekday goes to the head of the column, where a
+// calendar has it.
 //
 // Today is marked with a border and an accent date, not a lighter fill. A
 // raised wash inside the card's own would composite to 0.165 - the stacked
 // surface §10.1 exists to prevent - and this is the case its note about
 // borders allows for: nothing else will do.
+pragma ComponentBehavior: Bound
+
 import QtQuick
 
 Item {
     id: root
 
-    // This month's days unless the page hands it the next month's.
+    // This month's days unless the page hands it the next month's, and the
+    // month they belong to.
     property var days: Data.monthDays
+    property var month: Data.month
 
-    readonly property int columns: 4
-    readonly property real cellWidth: Math.floor(width / columns)
-    readonly property real cellHeight: 84
+    readonly property int  weekStart: Qt.locale().firstDayOfWeek
+    readonly property real cellWidth: Math.floor(width / 7)
+    readonly property real cellHeight: 100
+    readonly property real headHeight: 24
 
-    readonly property int rows: Math.ceil(root.days.length / columns)
+    // Blank cells up to the first of the month, then the days, with the weeks
+    // nobody forecast dropped.
+    readonly property var cells: {
+        var all = []
+        for (var i = (root.month.firstWeekday - root.weekStart + 7) % 7; i > 0; --i)
+            all.push(null)
+        all = all.concat(root.days)
 
-    implicitHeight: rows * cellHeight
+        var out = []
+        for (var at = 0; at < all.length; at += 7) {
+            var week = all.slice(at, at + 7)
+            if (week.some(function (day) { return day !== null && day.known }))
+                out = out.concat(week)
+        }
+        return out
+    }
+
+    implicitHeight: headHeight + Math.ceil(cells.length / 7) * cellHeight
     height: implicitHeight
 
+    Row {
+        Repeater {
+            model: 7
+
+            delegate: Text {
+                required property int index
+
+                width: root.cellWidth
+                horizontalAlignment: Text.AlignHCenter
+                text: Qt.locale().standaloneDayName((root.weekStart + index) % 7, Locale.ShortFormat)
+                color: Theme.ink.muted
+                font.pixelSize: Theme.type.axis
+            }
+        }
+    }
+
     Grid {
-        anchors.fill: parent
-        columns: root.columns
+        y: root.headHeight
+        columns: 7
 
         Repeater {
-            model: root.days
+            model: root.cells
 
             delegate: Item {
                 id: cell
                 required property var modelData
+
+                readonly property bool isDay: modelData !== null && modelData !== undefined
+                readonly property bool known: isDay && modelData.known
+                readonly property bool isToday: isDay && modelData.isToday
 
                 width: root.cellWidth
                 height: root.cellHeight
 
                 Rectangle {
                     anchors.fill: parent
-                    anchors.margins: 2
+                    anchors.margins: 1
                     radius: Theme.metric.controlRadius
                     color: "transparent"
-                    border.width: cell.modelData.isToday ? 1 : 0
+                    border.width: cell.isToday ? 1 : 0
                     border.color: Theme.accent.fill
                 }
 
-                Row {
-                    id: dateRow
-                    spacing: 5
-                    x: 8
-                    y: 8
-
-                    Text {
-                        text: String(cell.modelData.date)
-                        color: cell.modelData.isToday ? Theme.accent.fill
-                                                      : Theme.ink.primary
-                        font.pixelSize: Theme.type.status
-                        font.bold: true
-                        anchors.bottom: parent.bottom
-                    }
-
-                    Text {
-                        text: cell.modelData.weekday
-                        color: Theme.ink.dim
-                        font.pixelSize: Theme.type.axis
-                        anchors.bottom: parent.bottom
-                        anchors.bottomMargin: 1
-                    }
-                }
-
-                WeatherGlyph {
-                    id: cellGlyph
-                    kind: cell.modelData.icon
-                    glyphSize: 26
-                    x: 8
-                    y: dateRow.y + dateRow.height + 6
-                }
-
-                // A day beyond the forecast horizon draws its date and nothing
-                // else. The mock generated a plausible seasonal high for the
-                // 29th and it looked completely convincing, which is exactly
-                // the objection: a number nobody forecast is a number somebody
-                // will plan around. docs/08-risks.md R9.
                 Column {
-                    visible: cell.modelData.known
-                    spacing: 0
-                    anchors.left: cellGlyph.right
-                    anchors.leftMargin: 6
-                    anchors.verticalCenter: cellGlyph.verticalCenter
+                    visible: cell.isDay
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    y: 7
+                    spacing: 3
 
                     Text {
-                        text: Units.formatDisplay(Units.Temperature, cell.modelData.high)
+                        text: cell.isDay ? String(cell.modelData.date) : ""
+                        color: cell.isToday ? Theme.accent.fill
+                             : cell.known   ? Theme.ink.primary : Theme.ink.dim
+                        font.pixelSize: Theme.type.status
+                        font.bold: cell.known
+                        anchors.horizontalCenter: parent.horizontalCenter
+                    }
+
+                    WeatherGlyph {
+                        visible: cell.known
+                        kind: cell.known ? cell.modelData.icon : ""
+                        glyphSize: 26
+                        anchors.horizontalCenter: parent.horizontalCenter
+                    }
+
+                    Text {
+                        visible: cell.known
+                        text: cell.known ? Units.formatDisplay(Units.Temperature, cell.modelData.high) : ""
                         color: Theme.ink.primary
                         font.pixelSize: Theme.type.label
                         font.bold: true
+                        anchors.horizontalCenter: parent.horizontalCenter
                     }
 
                     Text {
-                        text: Units.formatDisplay(Units.Temperature, cell.modelData.low)
+                        visible: cell.known
+                        text: cell.known ? Units.formatDisplay(Units.Temperature, cell.modelData.low) : ""
                         color: Theme.ink.muted
                         font.pixelSize: Theme.type.label
+                        anchors.horizontalCenter: parent.horizontalCenter
                     }
                 }
             }

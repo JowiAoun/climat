@@ -42,6 +42,9 @@ MobilePage {
     MobileCard {
         visible: Data.nextMonthDays.length > 0
         width: root.spanWidth(2)
-        content: MobileCalendar { days: Data.nextMonthDays }
+        content: MobileCalendar {
+            days: Data.nextMonthDays
+            month: Data.nextMonth
+        }
     }
 }
