@@ -14,6 +14,10 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Dismiss the warning</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Some alert sources could not be reached</source>
         <translation type="unfinished"></translation>
     </message>
@@ -74,6 +78,10 @@
         <translation type="unfinished">
             <numerusform></numerusform>
         </translation>
+    </message>
+    <message>
+        <source>No warning service covers this place</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>No warnings in force</source>
@@ -162,10 +170,6 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Peaks at %1%2 around %3. Overnight low of %4%2 at %5.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>As it looks</source>
         <translation type="unfinished"></translation>
     </message>
@@ -179,18 +183,6 @@
     </message>
     <message>
         <source>It feels about as warm as the thermometer says.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Feels warmer than the actual temperature because of the %1.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>humidity</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>sunshine</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -214,10 +206,6 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Falling now, easing later.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Dry now. Starts around %1.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -227,18 +215,6 @@
     </message>
     <message>
         <source>Dry</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Heavy rain expected</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Rain expected</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Light rain expected</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -255,10 +231,6 @@
     </message>
     <message>
         <source>Normal</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Dew point %1%2.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -286,6 +258,182 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>1 hour</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 hours</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>1 minute</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 minutes</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 and %2</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Thunderstorms with hail</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Thunderstorms</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Freezing rain</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Drizzle</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Heavy snow</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Snow</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Light snow</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Sleet</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 tomorrow</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 yesterday</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Peaked at %1 around %2.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Peaks at %1 around %2.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The low was %1 at %2.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The low will be %1 at %2.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Feels colder than the actual temperature because the air is dry.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Feels a little colder than the actual temperature.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Feels warmer than the actual temperature because of the humidity.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Feels warmer than the actual temperature because of the sunshine.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Feels a little warmer than the actual temperature.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Clear</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Mostly clear</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Partly cloudy</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Mostly cloudy</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Overcast</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Falling through the next 24 hours.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Falling now, stopping around %1.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>About %1 of snow.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 from the %2.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1, gusting to %2.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Muggy, sticky air.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The air feels sticky.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The air feels comfortable.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The air feels fresh.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Cold air like this holds little moisture.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Damp</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The sun is too low for any UV today.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Today&apos;s maximum exposure was %1, at %2.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>As clear now as it gets in the next 12 hours.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>%1 (Now)</source>
         <translation type="unfinished"></translation>
     </message>
@@ -310,7 +458,43 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>No sunrise or sunset from this forecast.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The sun does not rise here today.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The sun rises at %1, for %2 of daylight.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The sun is up for %1 today, setting at %2.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The sun was up for %1 today and set at %2.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>%1 h %2 min</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Down all day</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Up all day</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Polar night</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Midnight sun</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -322,19 +506,15 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>The sun is up for %1 hours and %2 minutes today, setting at %3.</source>
+        <source>The high will be %1.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The low tonight will be %1.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <source>The sun does not set here today.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>The moon is %1% illuminated and rises at %2 tonight.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>The moon is %1% illuminated. It does not rise today.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -463,6 +643,10 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Cold</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Umbrella</source>
         <translation type="unfinished"></translation>
     </message>
@@ -487,11 +671,35 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>%1 from %2.</source>
+        <source>The moon is %1% illuminated.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>The high will be %1%2.</source>
+        <source>It is up all day.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>It does not rise today.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>It is up now and sets at %1.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>It rises at %1.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>No moonrise or moonset in this forecast.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>This forecast has no moon times.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 from %2.</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -684,7 +892,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Chance of rain</source>
+        <source>Chance of precipitation</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -763,6 +971,44 @@
     </message>
     <message>
         <source>Wind gust</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>EmptyState</name>
+    <message>
+        <source>Where would you like the weather for?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>No forecast for %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Getting the forecast for %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Search for a town or city, or use your location.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Choose a place</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Try again</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Choose another place</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>FeelsLikeToggle</name>
+    <message>
+        <source>Feels like</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -849,26 +1095,19 @@
         <source>Choose a place</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <source>Change the place, %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Home place</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>Main</name>
     <message>
         <source>Climat</source>
-        <translation type="unfinished"></translation>
-    </message>
-</context>
-<context>
-    <name>MapPlaceholder</name>
-    <message>
-        <source>No map yet</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>A radar map belongs on this tab, and it is not built yet. Until then, the Hourly tab shows when rain is coming.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>NOT BUILT YET</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -1053,6 +1292,10 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Add or remove a place</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Data sources</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1127,13 +1370,40 @@
     </message>
 </context>
 <context>
+    <name>PagerButton</name>
+    <message>
+        <source>Earlier</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Later</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>PlacePicker</name>
     <message>
         <source>Search for a town or city</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Searching</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The search could not be reached. Check your connection and try again.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>No places match “%1”.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Home: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Remove %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -1148,7 +1418,11 @@
 <context>
     <name>PrecipitationWidget</name>
     <message>
-        <source>No rain figure</source>
+        <source>No figure</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Dry for six hours</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -1255,7 +1529,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>A desktop notification when a warning arrives and Climat is not on screen. Checks every 15 minutes while it is hidden.</source>
+        <source>A desktop notification when a warning arrives and you are not in Climat. Checks every 15 minutes while it is hidden.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -1287,14 +1561,6 @@
     <name>PrefUnits</name>
     <message>
         <source>Units &amp; measurements</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Precipitation in inches</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Rain and snow depth in inches rather than millimetres.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -1338,6 +1604,13 @@
     </message>
 </context>
 <context>
+    <name>RefreshButton</name>
+    <message>
+        <source>Refresh</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>SkyArc</name>
     <message>
         <source>Rise</source>
@@ -1357,6 +1630,10 @@
 </context>
 <context>
     <name>SunArcWidget</name>
+    <message>
+        <source>No sunrise or sunset today</source>
+        <translation type="unfinished"></translation>
+    </message>
     <message>
         <source>Sunrise</source>
         <translation type="unfinished"></translation>
@@ -1403,7 +1680,15 @@
 <context>
     <name>Units</name>
     <message>
+        <source>Metric</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Celsius, km/h, hPa, kilometres and millimetres.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Imperial</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -1426,6 +1711,13 @@
     </message>
     <message>
         <source>as of %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>WeatherPage</name>
+    <message>
+        <source>Preferences</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
