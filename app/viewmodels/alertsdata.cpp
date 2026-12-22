@@ -111,7 +111,13 @@ AlertsData::AlertsData()
     connect(&m_tick, &QTimer::timeout, this, &AlertsData::rebuild);
 
     m_poll.setTimerType(Qt::VeryCoarseTimer);
-    connect(&m_poll, &QTimer::timeout, this, &AlertsData::refreshRequested);
+    m_poll.setSingleShot(true);
+    m_sincePoll.start();
+    connect(&m_poll, &QTimer::timeout, this, [this]() {
+        m_sincePoll.restart();
+        reschedule();
+        Q_EMIT refreshRequested();
+    });
 
     // Every "Until 11:00 PM" on the banner is a string built in rebuild(), so a
     // reader who switches to a 24-hour clock while a warning is up gets the
@@ -338,7 +344,7 @@ void AlertsData::announce(const QList<Alert> &shown)
         // notification would and says it better. Recorded as told all the same
         // - that is what stops a minimise from firing a notification for every
         // warning they were just reading.
-        if (m_visible)
+        if (isWatched())
             continue;
 
         m_posted.insert(canonical);
@@ -360,7 +366,7 @@ void AlertsData::announce(const QList<Alert> &shown)
 
     // And with the window open, nothing stays up: the banner is the better
     // copy of the same news. m_announced is kept, so hiding it again is quiet.
-    if (m_visible)
+    if (isWatched())
         takeDownEverythingPosted();
 
     // A hazard that has ended, or that this place no longer has, takes its
@@ -640,18 +646,17 @@ void AlertsData::setWindowState(bool visible, bool focused)
         return;
 
     const bool wasHidden      = !m_visible;
-    const bool visibilityMoved = m_visible != visible;
+    const bool wasWatched     = isWatched();
 
     m_visible = visible;
     m_focused = focused;
     reschedule();
 
-    // Showing or hiding the window changes what is worth interrupting somebody
-    // for, so the announcement pass has to run again - opening the window is
-    // what takes a notification down, and nothing else would do it until the
-    // next minute tick. Only on the visibility change: focus moves several
-    // times a minute and does not affect it.
-    if (visibilityMoved)
+    // Looking at the window or away from it changes what is worth interrupting
+    // somebody for, so the announcement pass has to run again - coming back to
+    // the window is what takes a notification down, and nothing else would do
+    // it until the next minute tick.
+    if (isWatched() != wasWatched)
         rebuild();
 
     // ---- and catch up on what was missed while nobody was looking ----------
@@ -702,8 +707,9 @@ void AlertsData::reschedule()
         return;
     }
 
-    if (m_poll.interval() != interval)
-        m_poll.setInterval(interval);
-    if (!m_poll.isActive())
-        m_poll.start();
+    // Whatever is left of the new interval, counted from the last poll. Started
+    // from nothing on every change of focus, somebody who switches windows more
+    // often than every three minutes would never be polled for at all.
+    const qint64 left = qMax<qint64>(0, interval - m_sincePoll.elapsed());
+    m_poll.start(int(left));
 }

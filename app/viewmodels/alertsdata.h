@@ -99,6 +99,7 @@
 
 #include "libclimat/domain/alert.h"
 
+#include <QElapsedTimer>
 #include <QDateTime>
 #include <QHash>
 #include <QObject>
@@ -304,6 +305,12 @@ private:
     QTimer m_tick;
 
     QTimer m_poll;
+    QElapsedTimer m_sincePoll;
+
+    // Whether somebody is looking at the banner. Focus is part of it because
+    // Wayland tells a window neither that it was minimised nor that it is
+    // covered: going by visibility alone, no notification was ever posted there.
+    [[nodiscard]] bool isWatched() const { return m_visible && m_focused; }
     bool   m_visible = true;
     bool   m_focused = true;
 

@@ -96,8 +96,8 @@ PrefGroup {
     // who is on a metered connection deserves to know that before they tap.
     PrefRow {
         title: qsTr("Warn me about severe weather")
-        subtitle: qsTr("A desktop notification when a warning arrives and Climat is not "
-                       + "on screen. Checks every 15 minutes while it is hidden.")
+        subtitle: qsTr("A desktop notification when a warning arrives and you are not "
+                       + "in Climat. Checks every 15 minutes while it is hidden.")
         visible: Engine.notificationsAvailable
         height: visible ? implicitHeight : 0
         control: PrefSwitch {

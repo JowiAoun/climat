@@ -183,6 +183,7 @@ private Q_SLOTS:
     void anNwsUpdateChainIsOneHazardAllTheWayDown();
     void aRaiseInSeverityIsAnnouncedAgain();
     void nothingIsAnnouncedWithThePreferenceOff();
+    void aWindowBehindAnotherIsAnnouncedTo();
     void showingTheWindowTakesTheNotificationDown();
     void aWarningTheReaderWasLookingAtIsNotAnnouncedOnMinimising();
     void aHazardThatEndsTakesItsNotificationWithIt();
@@ -1002,6 +1003,22 @@ void TestAlertsData::nothingIsAnnouncedWithThePreferenceOff()
     m_alerts->apply(setOf({ heatAdvisory() }, at(6, 0)));
 
     QCOMPARE(announced.count(), 0);
+}
+
+void TestAlertsData::aWindowBehindAnotherIsAnnouncedTo()
+{
+    // All that Wayland ever says about a minimised window. It stays "visible",
+    // and nothing was announced there while that was what counted.
+    Settings::instance()->setAlertNotifications(true);
+    m_alerts->setWindowState(true, false);
+
+    QSignalSpy announced(m_alerts, &AlertsData::announced);
+    QSignalSpy withdrawn(m_alerts, &AlertsData::withdrawn);
+    m_alerts->apply(setOf({ heatAdvisory() }, at(6, 0)));
+    QCOMPARE(announced.count(), 1);
+
+    m_alerts->setWindowState(true, true);
+    QCOMPARE(withdrawn.count(), 1);
 }
 
 void TestAlertsData::showingTheWindowTakesTheNotificationDown()

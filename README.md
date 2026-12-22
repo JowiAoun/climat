@@ -26,7 +26,7 @@ what the app actually draws.
 - **Severe weather warnings**, live, from Environment and Climate Change Canada
   and the United States National Weather Service. No API key, no account, no
   server of ours in the middle. Off by default, they can also **interrupt you**:
-  a desktop notification when a warning arrives and Climat is not on screen,
+  a desktop notification when a warning arrives and you are not in Climat,
   through the XDG portal where there is one and the notification service where
   there is not.
 - **Detail cards** for sunrise and sunset, the moon phase, and each measurement
