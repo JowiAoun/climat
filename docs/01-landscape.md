@@ -90,7 +90,7 @@ ensembles from a single API surface.
 - [Mousam docs](https://amit9838.github.io/mousam-docs/)
 - [KWeather - KDE Applications](https://apps.kde.org/kweather/)
 - [KDE/kweather on GitHub](https://github.com/KDE/kweather)
-- [Vremenar](https://vremenar.app/) · [ntadej/Vremenar](https://github.com/ntadej/Vremenar)
+- [ntadej/Vremenar](https://github.com/ntadej/Vremenar)
 - [Supercell Wx](https://supercellwx.net/) · [dpaulat/supercell-wx](https://github.com/dpaulat/supercell-wx)
 - [Welcome to MSN Weather - Microsoft Support](https://support.microsoft.com/en-us/msn/welcome-to-msn-weather)
 - [MSN Weather on Google Play](https://play.google.com/store/apps/details?id=com.microsoft.amp.apps.bingweather)

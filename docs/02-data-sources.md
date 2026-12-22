@@ -177,7 +177,7 @@ Build this screen in **M1**, not at the end. It is a licence obligation, not pol
 
 **ECCC's data is not under the Open Government Licence.** Everything MSC serves
 through GeoMet and the Datamart, `api.weather.gc.ca` included, is under the
-[Environment and Climate Change Canada Data Services End-use Licence](https://eccc-msc.github.io/open-data/licence/readme_en/),
+[Environment and Climate Change Canada Data Services End-use Licence](https://eccc-msc.github.io/open-data/en/licence/),
 version 2.1.1 as of August 2026. It is close to the Open Government Licence and
 allows the same uses, commercial or not, with three differences that matter
 here:
@@ -253,7 +253,7 @@ winter, when snow, inversions and Arctic air are what a forecast gets wrong.
 - [RainViewer API](https://www.rainviewer.com/api.html) · [rainviewer-api-example](https://github.com/rainviewer/rainviewer-api-example)
 - [LibreWXR](https://librewxr.net/)
 - [IEM GIS RADAR](https://mesonet.agron.iastate.edu/GIS/radview.phtml) · [IEM OGC services](https://mesonet.agron.iastate.edu/ogc/) · [NEXRAD mosaics](https://mesonet.agron.iastate.edu/docs/nexrad_mosaic/)
-- [ECCC MSC radar readme](https://eccc-msc.github.io/open-data/msc-data/obs_radar/readme_radar_en/)
+- [ECCC MSC radar readme](https://eccc-msc.github.io/open-data/en/msc-data/obs_radar/readme_radar/)
 - [OpenFreeMap](https://openfreemap.org/) · [Protomaps](https://protomaps.com/) · [OpenMapTiles](https://openmaptiles.org/)
 - [AIFS update (arXiv 2509.18994)](https://arxiv.org/pdf/2509.18994) · [Forecast models overview - RainViewer blog](https://www.rainviewer.com/blog/forecast-models-around-the-world.html)
 - [Meteocons (MIT)](https://github.com/basmilius/meteocons) · [Weather Icons (SIL OFL 1.1)](https://erikflowers.github.io/weather-icons/)

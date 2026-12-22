@@ -283,7 +283,7 @@ QList<Attribution> consensusAttributions(int year)
     gem.homepage    = QUrl(QStringLiteral("https://eccc-msc.github.io/open-data/"));
     gem.licenceName = QStringLiteral("ECCC Data Server End-use Licence");
     gem.licenceUrl =
-        QUrl(QStringLiteral("https://eccc-msc.github.io/open-data/licence/readme_en/"));
+        QUrl(QStringLiteral("https://eccc-msc.github.io/open-data/en/licence/"));
     gem.note        = QStringLiteral("The Global Environmental Multiscale model, through "
                                      "Open-Meteo. ")
                       + change(QStringLiteral("ECMWF's IFS and Open-Meteo's best match"));

@@ -349,7 +349,7 @@ Attribution FixtureAlertProvider::attribution() const
         original.homepage    = QUrl(QStringLiteral("https://weather.gc.ca/"));
         original.licenceName = QStringLiteral("ECCC Data Server End-use Licence");
         original.licenceUrl  = QUrl(
-            QStringLiteral("https://eccc-msc.github.io/open-data/licence/readme_en/"));
+            QStringLiteral("https://eccc-msc.github.io/open-data/en/licence/"));
     }
     return recordedCredit(original, m_fixture);
 }

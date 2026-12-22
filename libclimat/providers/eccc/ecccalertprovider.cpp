@@ -160,7 +160,7 @@ Attribution EcccAlertProvider::attribution() const
     credit.homepage    = QUrl(QStringLiteral("https://weather.gc.ca/"));
     credit.licenceName = QStringLiteral("ECCC Data Server End-use Licence");
     credit.licenceUrl =
-        QUrl(QStringLiteral("https://eccc-msc.github.io/open-data/licence/readme_en/"));
+        QUrl(QStringLiteral("https://eccc-msc.github.io/open-data/en/licence/"));
     credit.note = QStringLiteral(
         "Public weather alerts via the GeoMet-Weather OGC API, shown as issued: the licence "
         "allows no change to an alert's content or intent. Alerts are issued for Canadian "
