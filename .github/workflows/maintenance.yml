@@ -58,10 +58,12 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
         run: |
           nix develop --command bash -c '
-            git ls-files "*.md" "*.xml.in" | xargs lychee \
+            git ls-files "*.md" "*.xml.in" packaging/linux/copyright "LICENSES/LicenseRef-*" | xargs lychee \
               --no-progress \
               --max-concurrency 4 \
               --timeout 20 \
+              --max-retries 3 \
+              --retry-wait-time 10 \
               --accept "100..=103,200..=299,403,429"'
 
   # ---- the version ceiling ----------------------------------------------------
