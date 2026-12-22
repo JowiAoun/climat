@@ -353,6 +353,32 @@ jobs:
           cp packaging/QT-SOURCE-OFFER.txt stage/
           cp LICENSE packaging/COPYING.LESSER stage/
 
+      # Qt's deploy step leaves Microsoft's runtime installer in the folder, and
+      # neither the ZIP nor a per-user MSI can run it. A Windows with no other
+      # program that brought the runtime then says VCRUNTIME140_1.dll was not
+      # found. The DLLs themselves beside climat.exe need no installing, and
+      # Microsoft's licence allows shipping them that way.
+      - name: Put the Visual C++ runtime beside the app
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          Copy-Item "$env:VCToolsRedistDir\x64\Microsoft.VC*.CRT\*.dll" stage\bin\
+          if (-not (Test-Path stage\bin\vcruntime140_1.dll)) { throw 'no Visual C++ runtime was copied' }
+          Remove-Item stage\bin\vc_redist.x64.exe -ErrorAction SilentlyContinue
+
+      # With a PATH that has no Qt on it, so only the staged folder can answer.
+      # The app exits when its window cannot be built.
+      - name: Start the staged app
+        shell: pwsh
+        run: |
+          $env:PATH = "$env:SystemRoot\System32;$env:SystemRoot"
+          Remove-Item Env:QT_PLUGIN_PATH, Env:QML2_IMPORT_PATH -ErrorAction SilentlyContinue
+          $app = Start-Process stage\bin\climat.exe -ArgumentList '--fixture', 'toronto' -PassThru
+          Start-Sleep -Seconds 12
+          if ($app.HasExited) { throw "climat.exe ended with $($app.ExitCode)" }
+          Stop-Process -Id $app.Id
+          Write-Output 'climat.exe: still running after 12 seconds'
+
       - name: Portable ZIP
         shell: pwsh
         run: |
