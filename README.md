@@ -73,8 +73,8 @@ what the app actually draws.
 Stated here rather than at the bottom, because a README that lists a roadmap as
 if it were a feature list is the thing this project is trying not to be.
 
-- **No radar or map.** The Maps tab renders a deliberate placeholder that says
-  so. This is the single largest gap against the goal in `docs/01-landscape.md`.
+- **No radar or map.** This is the single largest gap against the goal in
+  `docs/01-landscape.md`.
 - **No model comparison.** Showing ECMWF against GFS against ICON with ensemble
   ranges is the differentiator this project exists for, and it is not built.
 - **No macOS build to download.** It compiles and its tests run on macOS in CI;
@@ -88,7 +88,7 @@ if it were a feature list is the thing this project is trying not to be.
   and a window that can be hidden.
 
 - **No translations.** Every string is marked and the catalogue is kept current
-  by CI (325 of them), and not one language has been translated. A machine
+  by CI (395 of them), and not one language has been translated. A machine
   translation would be worse than none.
 - **The widgets have never been pinned on a KDE session.** They pin themselves
   on GNOME, which was measured by hand, and on wlroots, which is measured in CI
