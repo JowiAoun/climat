@@ -199,7 +199,7 @@ QFuture<Result<Forecast>> OpenMeteoForecastProvider::fetchForecast(const Forecas
 
     const Coordinate coord = request.coord;
 
-    const HttpRequest http = buildRequest(request);
+    HttpRequest   http = buildRequest(request);
     const QString     key  = RequestKey::forRequest(http).toString();
 
     // ---- the cache, read before the socket is opened ------------------------
@@ -236,6 +236,8 @@ QFuture<Result<Forecast>> OpenMeteoForecastProvider::fetchForecast(const Forecas
         return future;
     }
 
+    // "Not modified" is only an answer to somebody who still has the body.
+    http.conditional = http.conditional && cached.present;
     QFuture<Result<HttpResponse>> transfer = m_http->send(http);
 
     // A watcher parented to this, deleted when it finishes. The alternative -
@@ -364,7 +366,7 @@ void OpenMeteoForecastProvider::deliver(const Promise &promise, const ForecastRe
         return;
     }
 
-    const HttpRequest       http   = buildConsensusRequest(request);
+    HttpRequest http   = buildConsensusRequest(request);
     const QString           key    = RequestKey::forRequest(http).toString();
     const payloadcache::Hit cached = payloadcache::lookUp(m_cache, key);
 
@@ -408,6 +410,8 @@ void OpenMeteoForecastProvider::deliver(const Promise &promise, const ForecastRe
                 }
                 finish(averaged(result, response.body));
             });
+    // "Not modified" is only an answer to somebody who still has the body.
+    http.conditional = http.conditional && cached.present;
     watcher->setFuture(m_http->send(http));
 }
 

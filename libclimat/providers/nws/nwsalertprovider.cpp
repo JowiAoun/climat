@@ -186,6 +186,8 @@ QFuture<Result<AlertSet>> NwsAlertProvider::fetchAlerts(const AlertRequest &requ
         return QtFuture::makeReadyValueFuture(Result<AlertSet>(error));
     }
 
+    // "Not modified" is only an answer to somebody who still has the body.
+    http.conditional = http.conditional && cached.present;
     QFuture<Result<HttpResponse>> transfer = m_http->send(http);
 
     return transfer.then(this,

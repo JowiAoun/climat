@@ -326,6 +326,8 @@ OpenMeteoAirQualityProvider::fetchAirQuality(const ForecastRequest &request)
         return QtFuture::makeReadyValueFuture(Result<AirQuality>(error));
     }
 
+    // "Not modified" is only an answer to somebody who still has the body.
+    http.conditional = http.conditional && cached.present;
     QFuture<Result<HttpResponse>> transfer = m_http->send(http);
 
     return transfer.then(this,

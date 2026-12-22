@@ -137,8 +137,11 @@ QFuture<Result<QList<Place>>> OpenMeteoGeocoder::search(const GeocodeQuery &quer
 
     const QString key = RequestKey::forRequest(request).toString();
     const Cached cached = lookUp(key);
-    if (cached.fresh)
-        return readyFuture(parseGeocodingSearch(cached.payload));
+    if (cached.fresh) {
+        const Result<QList<Place>> kept = parseGeocodingSearch(cached.payload);
+        if (kept && !kept.value().isEmpty())
+            return readyFuture(kept);
+    }
 
     const QString endpoint = request.endpoint;
     return m_http->send(request).then(
@@ -153,8 +156,12 @@ QFuture<Result<QList<Place>>> OpenMeteoGeocoder::search(const GeocodeQuery &quer
                 return result.error();
             }
 
-            store(key, endpoint, result.value());
-            return parseGeocodingSearch(result.value().body);
+            // "Nothing by that name" is not kept for a week: places are added
+            // and an empty answer costs one small request to ask again.
+            const Result<QList<Place>> found = parseGeocodingSearch(result.value().body);
+            if (found && !found.value().isEmpty())
+                store(key, endpoint, result.value());
+            return found;
         });
 }
 
