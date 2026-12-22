@@ -845,6 +845,23 @@ Item {
                             onExited: idx = -1
                         }
 
+                        // A finger has nothing to hover with, so a tap puts the
+                        // readout on an hour and a second tap takes it away.
+                        TapHandler {
+                            acceptedDevices: PointerDevice.TouchScreen | PointerDevice.Stylus
+                            onTapped: (point) => {
+                                var i = ChartMath.clamp(Math.round(point.position.x / root.columnWidth),
+                                                        0, Data.count - 1)
+                                probe.idx = probe.idx === i ? -1 : i
+                                probe.heldIdx = i
+                            }
+                        }
+
+                        Connections {
+                            target: Data
+                            function onChanged() { probe.idx = -1 }
+                        }
+
                         // The crosshair fades in and out, and *snaps* between
                         // hours. It is a cursor: it selects one hour, there is no
                         // half-past-two on this chart, and easing a cursor
@@ -976,6 +993,7 @@ Item {
         height: 20
 
         Row {
+            id: seriesLegend
             spacing: 16
             anchors.left: parent.left
             anchors.verticalCenter: parent.verticalCenter
@@ -1059,7 +1077,18 @@ Item {
             }
             Text {
                 textFormat: Text.StyledText
-                text: qsTr("Moon phase: ") + "<b>" + Data.moonPhase.name + "</b>"
+                // The disc says which half of this it is, so on a phone the
+                // caption goes before the series' own name does.
+                readonly property string caption:
+                    seriesLegend.visible && seriesLegend.width + captioned.advanceWidth + 60 > legend.width
+                    ? "" : qsTr("Moon phase: ")
+                TextMetrics {
+                    id: captioned
+                    font.pixelSize: 12
+                    font.bold: true
+                    text: qsTr("Moon phase: ") + Data.moonPhase.name
+                }
+                text: caption + "<b>" + Data.moonPhase.name + "</b>"
                 color: Theme.ink.muted
                 font.pixelSize: 12
                 anchors.verticalCenter: parent.verticalCenter

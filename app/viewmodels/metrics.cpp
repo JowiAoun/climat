@@ -363,13 +363,15 @@ QVariantList Metrics::axisTicks(const QVariantMap &metric, const QVariantList &v
     QVariantList ticks;
 
     if (metric.value(QStringLiteral("autoScale")).toBool()) {
-        // Four divisions of whatever the data needed. Rounded to two places
-        // because an auto axis over inches produces 0.0125 and a label that
-        // long is a label nobody reads.
+        // Five divisions, except of a 2, which goes into four: 0.5 and 0.2 are
+        // steps a reader can count in and 0.625 is not. Rounded because the
+        // smallest axis, in inches, still has to print a short label.
         const double min = metric.value(QStringLiteral("min")).toDouble();
         const double max = axisMax(metric, values);
-        for (int i = 0; i <= 4; ++i)
-            ticks.append(std::round((min + (max - min) * i / 4.0) * 1000.0) / 1000.0);
+        const double decade    = std::pow(10.0, std::floor(std::log10(max) + 1e-9));
+        const int    divisions = std::abs(max / decade - 2.0) < 1e-6 ? 4 : 5;
+        for (int i = 0; i <= divisions; ++i)
+            ticks.append(std::round((min + (max - min) * i / divisions) * 1000.0) / 1000.0);
         return ticks;
     }
 

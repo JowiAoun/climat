@@ -166,7 +166,7 @@ MobilePage {
 
             Text {
                 id: summaryHigh
-                text: root.day ? Units.formatDisplay(Units.Temperature, root.day.high) : "-"
+                text: root.day ? Units.formatDisplay(Units.Temperature, root.day.high) : "\u2014"
                 color: Theme.ink.primary
                 font.pixelSize: Theme.type.readingPair
                 font.bold: true
@@ -186,7 +186,7 @@ MobilePage {
             }
 
             Text {
-                text: root.day ? Units.formatDisplay(Units.Temperature, root.day.low) : "-"
+                text: root.day ? Units.formatDisplay(Units.Temperature, root.day.low) : "\u2014"
                 color: Theme.ink.muted
                 font.pixelSize: Theme.type.readingPair
                 anchors.left: divider.right

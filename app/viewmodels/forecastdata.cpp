@@ -789,14 +789,19 @@ void ForecastData::buildBuckets()
         // plot's right edge, and the right edge IS the last hour.
         const int through = last ? m_count - 1 : i + span - 1;
 
-        double peak = m_precipProb.value(i).toDouble();
-        for (int k = i + 1; k <= through && k < m_count; ++k)
-            peak = qMax(peak, m_precipProb.value(k).toDouble());
+        // The hours nobody sent a chance for do not count, and a bucket of
+        // nothing else has no chance to print. Zero would be a forecast.
+        double peak = qQNaN();
+        for (int k = i; k <= through && k < m_count; ++k) {
+            const double chance = m_precipProb.value(k).toDouble();
+            if (!qIsNaN(chance) && !(peak >= chance))
+                peak = chance;
+        }
 
         QVariantMap bucket;
         bucket[QStringLiteral("index")] = i;
         bucket[QStringLiteral("span")]  = span;
-        bucket[QStringLiteral("prob")]  = qIsNaN(peak) ? 0 : int(peak);
+        bucket[QStringLiteral("prob")]  = peak;
         m_precipBuckets.append(bucket);
 
         i += span;

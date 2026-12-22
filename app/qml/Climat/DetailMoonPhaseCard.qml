@@ -85,7 +85,7 @@ DetailCard {
             // Norway carries no phase, and the fallback serves whenever
             // Open-Meteo is down.
             Text {
-                text: root.d.available ? root.d.percent + "%" : "-"
+                text: root.d.available ? root.d.percent + "%" : "\u2014"
                 color: Theme.ink.primary
                 font.pixelSize: Theme.type.reading
                 font.bold: true

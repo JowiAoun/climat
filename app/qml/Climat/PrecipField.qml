@@ -49,7 +49,7 @@ Item {
     property real clock: 0
 
     NumberAnimation on clock {
-        running: root.animated && root.wet
+        running: root.animated && root.wet && !Theme.stillness
         loops: Animation.Infinite
         from: 0
         to: Precip.LOOP

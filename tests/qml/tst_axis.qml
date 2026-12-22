@@ -262,4 +262,22 @@ TestCase {
         compare(feels.series, "apparent")
         compare(feels.overlay, "temperature")
     }
+
+    // Rain on a scale somebody can count along: 0.5 at a time and never 0.625.
+    function test_theRainAxisCountsInRoundSteps_data() {
+        return [{ tag: "drizzle", most: 0.3 }, { tag: "shower", most: 2.2 },
+                { tag: "rain", most: 9 }, { tag: "inches", most: 0.04 },
+                { tag: "more inches", most: 0.21 }, { tag: "two", most: 1.7 }]
+    }
+    function test_theRainAxisCountsInRoundSteps(row) {
+        var rain = Metrics.byId("precipitation")
+        compare(rain.autoScale, true)
+        var ticks = Metrics.axisTicks(rain, [0, row.most])
+        compare(ticks[0], 0)
+        verify(ticks[ticks.length - 1] >= row.most)
+
+        // 1, 2 or 5 and nothing after it but zeros.
+        var digits = String(ticks[1]).replace(/[0.]/g, "")
+        verify(["1", "2", "5"].indexOf(digits) >= 0, "steps of " + ticks[1])
+    }
 }

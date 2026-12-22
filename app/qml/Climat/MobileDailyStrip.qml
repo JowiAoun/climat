@@ -123,7 +123,7 @@ Item {
                             }
 
                             Text {
-                                text: day.modelData.precip + "%"
+                                text: Units.formatDisplay(Units.Percentage, day.modelData.precip)
                                 color: Theme.ink.muted
                                 font.pixelSize: Theme.type.axis
                                 anchors.verticalCenter: parent.verticalCenter

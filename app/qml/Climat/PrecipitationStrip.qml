@@ -52,7 +52,7 @@ Item {
                 }
 
                 Text {
-                    text: modelData.prob + "%"
+                    text: Units.formatDisplay(Units.Percentage, modelData.prob)
                     color: Theme.ink.primary
                     font.pixelSize: 11
                     anchors.verticalCenter: parent.verticalCenter

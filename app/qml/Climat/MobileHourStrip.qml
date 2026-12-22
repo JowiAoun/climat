@@ -228,7 +228,7 @@ Item {
                         }
 
                         Text {
-                            text: column.hour.precipProb + "%"
+                            text: Units.formatDisplay(Units.Percentage, column.hour.precipProb)
                             color: Theme.ink.muted
                             font.pixelSize: Theme.type.axis
                             anchors.verticalCenter: parent.verticalCenter
