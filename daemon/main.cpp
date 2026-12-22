@@ -272,6 +272,12 @@ int main(int argc, char *argv[])
                              QCoreApplication::quit();
                      });
 
+    // The session bus going away is the end of the session, and there is nobody
+    // left to serve. Qt carries on without it, so this process would too.
+    QDBusConnection(bus).connect(QString(), QStringLiteral("/org/freedesktop/DBus/Local"),
+                                 QStringLiteral("org.freedesktop.DBus.Local"),
+                                 QStringLiteral("Disconnected"), &app, SLOT(quit()));
+
     // The poll timer stands still while the machine sleeps, so a laptop opened
     // in the morning would show last night's weather until it next came round.
     // The network needs a moment to come back first.
