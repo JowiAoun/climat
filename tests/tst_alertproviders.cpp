@@ -76,6 +76,7 @@ private Q_SLOTS:
     void ecccCarriesTheIssuersOwnWordsBesideTheCapGrade();
     void ecccKeysIdentityOnTheCodeAndTheFeatureNotTheMessageId();
     void ecccExpiresBeforeItEndsToo();
+    void ecccShowsAWarningBeforeItsWeatherStarts();
     void ecccReadsFrenchFromTheSamePayload();
     void ecccAnEmptyCollectionIsASuccessAndNotAFailure();
     void ecccSendsADegenerateBoundingBoxAndNotACqlFilter();
@@ -217,6 +218,24 @@ void TestAlertProviders::ecccExpiresBeforeItEndsToo()
     const QDateTime between{ QDate(2026, 8, 7), QTime(12, 0), QTimeZone::UTC };
     QVERIFY(alert.isPastRefreshDeadline(between));
     QVERIFY(alert.isDisplayableAt(between));
+}
+
+void TestAlertProviders::ecccShowsAWarningBeforeItsWeatherStarts()
+{
+    // Published on 21 December for a storm on the 23rd.
+    const QDateTime now(QDate(2026, 12, 22), QTime(0, 0), QTimeZone::UTC);
+    const Result<AlertSet> parsed = EcccAlertProvider::parse(
+        fixture(QStringLiteral("eccc/thunder-bay-storm-watch.json")), now, QStringLiteral("en"));
+
+    QVERIFY(parsed.hasValue());
+    QVERIFY(!parsed.value().alerts.isEmpty());
+    const Alert &alert = parsed.value().alerts.constFirst();
+
+    QCOMPARE(alert.event, QStringLiteral("winter storm watch"));
+    QCOMPARE(alert.onset, QDateTime(QDate(2026, 12, 23), QTime(15, 0), QTimeZone::UTC));
+    QVERIFY(alert.isDisplayableAt(now));
+    QCOMPARE(alert.phaseAt(now), AlertPhase::Pending);
+    QCOMPARE(alert.phaseAt(alert.onset.addSecs(60)), AlertPhase::Active);
 }
 
 void TestAlertProviders::ecccReadsFrenchFromTheSamePayload()
@@ -528,6 +547,17 @@ void TestAlertProviders::coverageFollowsTheRegionBoxes()
     // That is not a defect to fix - it is why alerts fan out.
     QVERIFY(eccc.covers(kToronto));
     QVERIFY(nws.covers(kToronto));
+
+    // The states and territories that are nowhere near the other forty-eight.
+    for (const Coordinate &place : { Coordinate{ 21.31, -157.86 },    // Honolulu
+                                     Coordinate{ 18.47, -66.11 },     // San Juan
+                                     Coordinate{ 18.34, -64.93 },     // Charlotte Amalie
+                                     Coordinate{ 13.47, 144.75 },     // Hagåtña
+                                     Coordinate{ 15.18, 145.75 },     // Saipan
+                                     Coordinate{ -14.28, -170.70 },   // Pago Pago
+                                     Coordinate{ 57.12, -170.28 },    // St. Paul Island
+                                     Coordinate{ 52.94, 172.91 } })   // Attu
+        QVERIFY2(nws.covers(place), qPrintable(place.toKeyString()));
 
     // Berlin is in neither.
     const Coordinate berlin{ 52.52, 13.405 };

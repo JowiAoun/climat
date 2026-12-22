@@ -56,6 +56,10 @@ grab eccc/annapolis-heat.json \
 grab eccc/fraser-valley-air-quality.json \
     "$eccc?f=json&bbox=-121.9686,49.2552,-121.9686,49.2552"
 
+# Recorded on 2026-12-21, two days before the weather it is about.
+grab eccc/thunder-bay-storm-watch.json \
+    "$eccc?f=json&bbox=-89.2328,48.4271,-89.2328,48.4271"
+
 # A point with nothing in force. An empty FeatureCollection, HTTP 200 - which
 # is the answer the parser must not confuse with a failure.
 grab eccc/toronto-clear.json \

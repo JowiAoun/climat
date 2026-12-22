@@ -251,6 +251,8 @@ QFuture<Result<AlertSet>> EcccAlertProvider::fetchAlerts(const AlertRequest &req
         return QtFuture::makeReadyValueFuture(Result<AlertSet>(error));
     }
 
+    // "Not modified" is only an answer to somebody who still has the body.
+    http.conditional = http.conditional && cached.present;
     QFuture<Result<HttpResponse>> transfer = m_http->send(http);
 
     return transfer.then(this,
@@ -406,13 +408,14 @@ Result<AlertSet> EcccAlertProvider::parse(const QByteArray &body, const QDateTim
             alert.issuerLabel = colourLocal.isEmpty() ? typeEnglish : colourLocal;
 
         alert.sent      = instant(properties.value(QStringLiteral("publication_datetime")));
-        alert.effective = instant(properties.value(QStringLiteral("validity_datetime")));
 
-        // No onset. ECCC states when the message takes effect and when the event
-        // ends, and does not state when the weather starts - so `onset` stays
-        // invalid rather than being aliased to `effective`, which would make
-        // every Canadian alert permanently "Active" by definition and hide the
-        // Pending phase behind an assumption.
+        // In force from the moment it is published. `validity_datetime` reads
+        // like the start of the message and is the start of the weather: a
+        // winter storm watch published on 21 December 2026 carried a validity of
+        // 23 December and an event end of 25 December. Taken as `effective` it
+        // hid every Canadian warning until the storm had begun.
+        alert.effective = alert.sent;
+        alert.onset     = instant(properties.value(QStringLiteral("validity_datetime")));
         alert.expires = instant(properties.value(QStringLiteral("expiration_datetime")));
         alert.ends    = instant(properties.value(QStringLiteral("event_end_datetime")));
 
