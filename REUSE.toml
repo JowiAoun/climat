@@ -297,6 +297,7 @@ path = [
     "libclimat/providers/fixture/data/toronto/alerts.json",
     "tests/fixtures/alerts/eccc/annapolis-heat.json",
     "tests/fixtures/alerts/eccc/fraser-valley-air-quality.json",
+    "tests/fixtures/alerts/eccc/thunder-bay-storm-watch.json",
     "tests/fixtures/alerts/eccc/toronto-clear.json",
 ]
 precedence = "aggregate"
