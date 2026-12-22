@@ -351,21 +351,23 @@ cannot satisfy the floor cannot prove the packager build path works.
 
 ---
 
-## Nobody has installed the Windows build or run the AppImage
+## Nobody has used the Windows build or the AppImage
 
-**Status: built by the release workflow, run by a person never.**
+**Status: built and started by the release workflow, used by a person never.**
 
 The development environment for this work is a Nix devshell on Linux: there is
 no Windows and no 22.04 userland. So the MSI, the portable ZIP and the AppImage
 have only ever been built on GitHub's runners.
 
-That building now works is recent. The first rehearsal of the release
-workflow, on 2026-09-30, failed on all three, and it took six fixes to get
-them out: a relative install prefix Qt's deploy step refused, WiX 7's EULA, an
-XML comment WiX would not parse, two Qt plugins whose own libraries were not
-there, and an MSI that built with no program files in it and passed. The MSI
-step now fails on any WiX warning, which is what that last one was.
+Building was not enough. The AppImage in 0.1.0 had no QML modules in it and
+could not open a window, and the Windows builds carried Microsoft's runtime as
+an installer that nothing ran. Both passed every check there was. The release
+workflow now starts the staged Windows app, and starts the AppImage in a Debian
+with no Qt, and stops if either one exits.
+
+The MSI step also fails on any WiX warning. An early rehearsal built an MSI with
+no program files in it and passed.
 
 What is still open is the part a runner cannot do: install the MSI on Windows
-11 and start the app, and run the AppImage on a distribution other than
-Ubuntu. SmartScreen will warn on the MSI; that is its own entry above.
+11 and use the app, and use the AppImage on a real desktop. SmartScreen will
+warn on the MSI; that is its own entry above.
