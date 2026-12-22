@@ -141,7 +141,7 @@ Item {
         // figure split from the same unit and needs the same guard.
         Text {
             id: reading
-            text: Engine.hasData ? String(Detail.temperature.value) : ""
+            text: Engine.hasData ? Units.printed(Detail.temperature.value) : ""
             color: Theme.ink.primary
             font.pixelSize: Theme.type.heroReading
             anchors.left: glyph.right

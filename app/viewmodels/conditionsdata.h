@@ -187,6 +187,10 @@ private:
 
     // Today's daily row, or a default-constructed one.
     [[nodiscard]] climat::DailyPoint today() const;
+    // The hour `offset` away from the one we are in, held to the ends of the series.
+    [[nodiscard]] climat::HourlyPoint hourAt(int offset) const;
+    [[nodiscard]] QString spokenTime(const QDateTime &instant) const;
+    [[nodiscard]] bool    isOver(const QDateTime &hour) const;
 
     // What "now" reads, which is not always the provider's `current` block.
     //

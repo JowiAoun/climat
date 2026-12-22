@@ -473,7 +473,8 @@ Item {
                     model: root.valueTicks
                     delegate: Text {
                         required property var modelData
-                        text: root.metric.unit === "°" ? modelData + "°" : modelData
+                        text: String(modelData).replace("-", "\u2212")
+                              + (root.metric.unit === "°" ? "°" : "")
                         color: Theme.ink.dim
                         font.pixelSize: 11
                         x: gutter.width - width - 7

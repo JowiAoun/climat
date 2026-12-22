@@ -62,10 +62,16 @@ Item {
     // Elapsed fraction of the time up. Both differences are taken modulo a day
     // so a set-before-rise pair measures the up-window rather than a negative
     // number - the same normalisation DetailSunCard does, for the same reason.
-    readonly property real upMin: ((setMin - riseMin) % 1440 + 1440) % 1440
-    readonly property real sinceRise: ((nowMin - riseMin) % 1440 + 1440) % 1440
+    //
+    // A pair in order is measured straight, so that an hour before sunrise is at
+    // the start of the arc and not at the end of it.
+    readonly property bool crosses: riseLabel !== "" && setLabel !== ""
+    readonly property bool wraps: setMin < riseMin
+    readonly property real upMin: wraps ? setMin - riseMin + 1440 : setMin - riseMin
+    readonly property real sinceRise: wraps ? ((nowMin - riseMin) % 1440 + 1440) % 1440
+                                            : nowMin - riseMin
     readonly property real progress:
-        upMin <= 0 ? 0 : Math.max(0, Math.min(1, sinceRise / upMin))
+        !crosses || upMin <= 0 ? 0 : Math.max(0, Math.min(1, sinceRise / upMin))
 
     // Angles run clockwise from 3 o'clock in Qt's y-down space, so 180 is the
     // left horizon, 270 the apex and 360 the right horizon.
@@ -133,6 +139,7 @@ Item {
 
     Loader {
         id: markItem
+        visible: root.crosses
         sourceComponent: root.mark
         x: root.markX - width / 2
         y: root.markY - height / 2
@@ -159,6 +166,7 @@ Item {
 
         Column {
             id: riseColumn
+            visible: root.riseLabel !== ""
             spacing: 1
             anchors.left: parent.left
 
@@ -176,6 +184,7 @@ Item {
         }
 
         Column {
+            visible: root.setLabel !== ""
             spacing: 1
             anchors.right: parent.right
 

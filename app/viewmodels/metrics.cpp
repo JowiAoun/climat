@@ -398,8 +398,8 @@ QVariantList Metrics::axisTicks(const QVariantMap &metric, const QVariantList &v
 QString Metrics::formatDisplay(const QVariantMap &metric, double value) const
 {
     if (qIsNaN(value))
-        return QStringLiteral("-");
+        return QStringLiteral("\u2014");
     const int decimals = metric.value(QStringLiteral("decimals")).toInt();
-    return QString::number(value, 'f', decimals)
+    return Units::printed(value, decimals)
          + metric.value(QStringLiteral("unit")).toString();
 }

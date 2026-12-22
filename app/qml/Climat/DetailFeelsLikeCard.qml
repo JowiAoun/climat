@@ -289,7 +289,7 @@ DetailCard {
 
             Text {
                 id: actualValue
-                text: root.d.actual + root.d.unit
+                text: Detail.temperature.reading
                 color: Theme.ink.primary
                 font.pixelSize: Theme.type.readingPair
                 font.bold: true

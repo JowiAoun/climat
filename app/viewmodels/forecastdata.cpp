@@ -729,6 +729,11 @@ void ForecastData::buildSunEvents()
     };
 
     for (const DailyPoint &day : m_forecast.daily) {
+        // Above the polar circle a day with no crossing comes with midnight
+        // written in both fields, and "Sunrise 12:00 AM" in December is false.
+        const double light = day.daylightSeconds.value_or(43200.0);
+        if (light <= 0 || light >= 86400)
+            continue;
         place(day.sunrise, QStringLiteral("sunrise"));
         place(day.sunset, QStringLiteral("sunset"));
     }

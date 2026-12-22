@@ -64,6 +64,9 @@
 #include <QSet>
 #include <QStringList>
 #include <QTest>
+#include <QTimeZone>
+
+#include <cmath>
 
 using namespace climat;
 
@@ -83,7 +86,21 @@ private Q_SLOTS:
     void nothingInTheNeutralShapeIsUndefined();
     void theNeutralShapeInventsNoWeather();
 
+    void precipitationIsNamedForWhatFalls_data();
+    void precipitationIsNamedForWhatFalls();
+    void nothingPastIsForecast();
+    void aMissingReadingIsNeverExplained();
+    void aCauseNeedsItsOwnReading();
+    void aDayWithNoSunriseSaysSo_data();
+    void aDayWithNoSunriseSaysSo();
+    void theMoonIsFollowedAcrossMidnight();
+    void aMoonriseDaysAwayIsNotTodays();
+
 private:
+    // Two days of hours from midnight UTC, all alike, for a test to disturb.
+    static Forecast plainForecast();
+    static void     show(ConditionsData &data, const Forecast &forecast, int hour);
+
     // The blocks, as (name, getter) so a failure names the one that drifted.
     // `activities` is deliberately absent: it is a QVariantList, and an empty
     // list is already well formed - it answers `.length` with 0 and a Repeater
@@ -495,6 +512,249 @@ void TestConditionsData::theNeutralShapeInventsNoWeather()
     QCOMPARE(data.observedAt(), QString());
     QCOMPARE(data.observedOn(), QString());
     QVERIFY(data.activities().isEmpty());
+}
+
+// ---- the sentences, on weather made up to break them ---------------------------
+
+Forecast TestConditionsData::plainForecast()
+{
+    const QDate date(2026, 12, 21);
+    Forecast    forecast;
+    forecast.timeZone = QTimeZone::utc();
+
+    for (int i = 0; i < 72; ++i) {
+        HourlyPoint hour;
+        hour.time                = QDateTime(date, QTime(0, 0), QTimeZone::utc()).addSecs(i * 3600);
+        // Warmest at 14:00, coldest at 02:00.
+        hour.temperature         = 5.0 * std::cos((i % 24 - 14) * M_PI / 12.0);
+        hour.apparentTemperature = hour.temperature;
+        hour.relativeHumidity    = 60.0;
+        hour.dewPoint            = -3.0;
+        hour.windSpeed           = 5.0;
+        hour.windGust            = 9.0;
+        hour.windDirection       = 270.0;
+        hour.pressureMsl         = 1012.0;
+        hour.cloudCover          = 20.0;
+        hour.visibility          = 15.0;
+        hour.uvIndex             = 0.0;
+        hour.precipitation       = 0.0;
+        hour.weatherCode         = 1;
+        hour.isDay               = true;
+        forecast.hourly.append(hour);
+    }
+    for (int i = 0; i < 3; ++i) {
+        DailyPoint day;
+        day.date            = date.addDays(i);
+        day.temperatureMax  = 5.0;
+        day.temperatureMin  = -5.0;
+        day.uvIndexMax      = 0.0;
+        day.sunrise         = QDateTime(day.date, QTime(8, 0), QTimeZone::utc());
+        day.sunset          = QDateTime(day.date, QTime(16, 0), QTimeZone::utc());
+        day.daylightSeconds = 8 * 3600.0;
+        forecast.daily.append(day);
+    }
+    return forecast;
+}
+
+void TestConditionsData::show(ConditionsData &data, const Forecast &forecast, int hour)
+{
+    data.setSnapshot(forecast, {},
+                     QDateTime(QDate(2026, 12, 21), QTime(hour, 10), QTimeZone::utc()), {}, false);
+}
+
+void TestConditionsData::precipitationIsNamedForWhatFalls_data()
+{
+    QTest::addColumn<int>("code");
+    QTest::addColumn<double>("mm");
+    QTest::addColumn<QString>("name");
+    QTest::newRow("light rain") << 61 << 0.5 << "Light rain";
+    QTest::newRow("heavy rain") << 65 << 9.0 << "Heavy rain";
+    QTest::newRow("light snow") << 71 << 0.5 << "Light snow";
+    QTest::newRow("heavy snow") << 75 << 3.0 << "Heavy snow";
+    QTest::newRow("freezing rain") << 66 << 1.0 << "Freezing rain";
+    QTest::newRow("a storm") << 95 << 4.0 << "Thunderstorms";
+}
+
+void TestConditionsData::precipitationIsNamedForWhatFalls()
+{
+    QFETCH(int, code);
+    QFETCH(double, mm);
+    QFETCH(QString, name);
+
+    Forecast forecast = plainForecast();
+    // Falling in the hours that start at 18:00 and 19:00, and stamped an hour
+    // later, which is how a provider sends an amount.
+    for (int i = 18; i < 20; ++i)
+        forecast.hourly[i + 1].precipitation = mm;
+    for (int i = 18; i <= 20; ++i)
+        forecast.hourly[i].weatherCode = code;
+
+    ConditionsData data(nullptr);
+    show(data, forecast, 9);
+    QCOMPARE(data.precipitation().value(QStringLiteral("status")).toString(), name);
+    const QString summary = data.current().value(QStringLiteral("summary")).toString();
+    QVERIFY2(summary.contains(name + QStringLiteral(" from ")), qPrintable(summary));
+
+    // And once it is falling, when it stops.
+    show(data, forecast, 18);
+    const QString body = data.precipitation().value(QStringLiteral("body")).toString();
+    QVERIFY2(body.startsWith(QStringLiteral("Falling now, stopping around")), qPrintable(body));
+}
+
+void TestConditionsData::nothingPastIsForecast()
+{
+    ConditionsData data(nullptr);
+    show(data, plainForecast(), 9);
+    QVERIFY(data.current().value(QStringLiteral("summary")).toString().contains(
+        QStringLiteral("The high will be 5°.")));
+    QVERIFY(data.temperature().value(QStringLiteral("body")).toString().startsWith(
+        QStringLiteral("Peaks at 5°")));
+
+    show(data, plainForecast(), 20);
+    const QString summary = data.current().value(QStringLiteral("summary")).toString();
+    QVERIFY2(!summary.contains(QStringLiteral("high will be")), qPrintable(summary));
+    // A true minus sign, and tonight's low is tomorrow's early morning.
+    QVERIFY2(summary.contains(QStringLiteral("The low tonight will be \u22125°.")),
+             qPrintable(summary));
+    QVERIFY(data.temperature().value(QStringLiteral("body")).toString().startsWith(
+        QStringLiteral("Peaked at 5°")));
+}
+
+// MET Norway carries no apparent temperature, gust, UV, sun or moon. Each of
+// these used to come out as a sentence about zero.
+void TestConditionsData::aMissingReadingIsNeverExplained()
+{
+    Forecast forecast = plainForecast();
+    for (HourlyPoint &hour : forecast.hourly) {
+        hour.apparentTemperature.reset();
+        hour.windGust.reset();
+        hour.uvIndex.reset();
+        hour.relativeHumidity.reset();
+        hour.dewPoint.reset();
+    }
+    for (DailyPoint &day : forecast.daily) {
+        day.uvIndexMax.reset();
+        day.daylightSeconds.reset();
+        day.sunrise = {};
+        day.sunset  = {};
+    }
+
+    ConditionsData data(nullptr);
+    show(data, forecast, 12);
+    for (const QVariantMap &block : { data.feelsLike(), data.uv(), data.humidity(), data.sun(),
+                                      data.moon() }) {
+        QCOMPARE(block.value(QStringLiteral("status")).toString(), QStringLiteral("No reading"));
+    }
+    QCOMPARE(data.feelsLike().value(QStringLiteral("body")).toString(), QString());
+    QCOMPARE(data.wind().value(QStringLiteral("body")).toString(),
+             QStringLiteral("Light air from the W."));
+    QCOMPARE(data.sun().value(QStringLiteral("available")).toBool(), false);
+}
+
+void TestConditionsData::aCauseNeedsItsOwnReading()
+{
+    Forecast forecast = plainForecast();
+    for (HourlyPoint &hour : forecast.hourly)
+        hour.apparentTemperature = *hour.temperature - 3.0;
+
+    ConditionsData data(nullptr);
+    show(data, forecast, 12);
+    const auto body = [&data] {
+        return data.feelsLike().value(QStringLiteral("body")).toString();
+    };
+    QVERIFY2(!body().contains(QStringLiteral("wind")), qPrintable(body()));
+
+    for (HourlyPoint &hour : forecast.hourly)
+        hour.windSpeed = 25.0;
+    show(data, forecast, 12);
+    QVERIFY2(body().contains(QStringLiteral("because of the wind")), qPrintable(body()));
+
+    // Warmer than the thermometer at midnight is not the sun's doing.
+    for (HourlyPoint &hour : forecast.hourly) {
+        hour.apparentTemperature = *hour.temperature + 3.0;
+        hour.relativeHumidity    = 30.0;
+        hour.isDay               = false;
+    }
+    show(data, forecast, 0);
+    QVERIFY2(!body().contains(QStringLiteral("sunshine")), qPrintable(body()));
+}
+
+void TestConditionsData::aDayWithNoSunriseSaysSo_data()
+{
+    QTest::addColumn<double>("daylight");
+    QTest::addColumn<QString>("says");
+    QTest::newRow("polar night") << 0.0 << "The sun does not rise here today.";
+    QTest::newRow("midnight sun") << 86400.0 << "The sun does not set here today.";
+}
+
+void TestConditionsData::aDayWithNoSunriseSaysSo()
+{
+    QFETCH(double, daylight);
+    QFETCH(QString, says);
+
+    // Open-Meteo's own answer: midnight in both fields, and a length that says
+    // which of the two it means.
+    Forecast forecast = plainForecast();
+    for (DailyPoint &day : forecast.daily) {
+        day.sunrise         = QDateTime(day.date, QTime(0, 0), QTimeZone::utc());
+        day.sunset          = daylight > 0 ? day.sunrise.addDays(1) : day.sunrise;
+        day.daylightSeconds = daylight;
+    }
+
+    ConditionsData data(nullptr);
+    show(data, forecast, 12);
+    QCOMPARE(data.sun().value(QStringLiteral("body")).toString(), says);
+    QCOMPARE(data.sun().value(QStringLiteral("riseLabel")).toString(), QString());
+}
+
+void TestConditionsData::theMoonIsFollowedAcrossMidnight()
+{
+    // Up every evening at 20:00 and down the next morning at 06:00.
+    Forecast forecast = plainForecast();
+    for (DailyPoint &day : forecast.daily) {
+        day.moonPhase = 0.5;
+        day.moonrise  = QDateTime(day.date, QTime(20, 0), QTimeZone::utc());
+        day.moonset   = QDateTime(day.date, QTime(6, 0), QTimeZone::utc());
+    }
+
+    ConditionsData data(nullptr);
+    const auto body = [&data] { return data.moon().value(QStringLiteral("body")).toString(); };
+
+    show(data, forecast, 12);
+    QVERIFY2(body().contains(QStringLiteral("It rises at")), qPrintable(body()));
+    QCOMPARE(data.moon().value(QStringLiteral("upMin")).toInt(), 600);
+
+    show(data, forecast, 22);
+    QVERIFY2(body().contains(QStringLiteral("It is up now and sets at")), qPrintable(body()));
+    QVERIFY2(body().contains(QStringLiteral("tomorrow")), qPrintable(body()));
+    QCOMPARE(data.moon().value(QStringLiteral("upMin")).toInt(), 600);
+}
+
+void TestConditionsData::aMoonriseDaysAwayIsNotTodays()
+{
+    // Longyearbyen in December: nothing crosses the horizon until the third day,
+    // and the first thing to happen is a setting, so the moon is up until then.
+    Forecast forecast = plainForecast();
+    for (DailyPoint &day : forecast.daily)
+        day.moonPhase = 0.437;
+    forecast.daily[2].moonset = QDateTime(forecast.daily.at(2).date, QTime(12, 32),
+                                          QTimeZone::utc());
+
+    ConditionsData data(nullptr);
+    show(data, forecast, 12);
+    QCOMPARE(data.moon().value(QStringLiteral("upLength")).toString(),
+             QStringLiteral("Up all day"));
+    QCOMPARE(data.moon().value(QStringLiteral("setLabel")).toString(), QString());
+    QVERIFY(data.moon().value(QStringLiteral("body")).toString().endsWith(
+        QStringLiteral("It is up all day.")));
+
+    // And the other way round, which is McMurdo.
+    forecast.daily[2].moonrise = forecast.daily.at(2).moonset;
+    forecast.daily[2].moonset  = {};
+    show(data, forecast, 12);
+    QCOMPARE(data.moon().value(QStringLiteral("upLength")).toString(),
+             QStringLiteral("Down all day"));
+    QCOMPARE(data.moon().value(QStringLiteral("riseLabel")).toString(), QString());
 }
 
 // Guiless on purpose. The target links the QML module because that is where the

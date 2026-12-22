@@ -177,7 +177,7 @@ Item {
         // 64 px zero on a screen with nothing behind it.
         Text {
             id: reading
-            text: Engine.hasData ? String(Detail.temperature.value) : ""
+            text: Engine.hasData ? Units.printed(Detail.temperature.value) : ""
             color: Theme.ink.primary
             font.pixelSize: Theme.type.heroReading
             anchors.left: glyph.right
@@ -262,7 +262,7 @@ Item {
                     }
                     Text {
                         // Same rule as the hero above: no forecast, no figure.
-                        text: Engine.hasData ? modelData.value + Detail.temperature.unit : ""
+                        text: Engine.hasData ? Units.printed(modelData.value) + Detail.temperature.unit : ""
                         color: Theme.ink.primary
                         font.pixelSize: Theme.type.heroCaption
                         anchors.horizontalCenter: parent.horizontalCenter

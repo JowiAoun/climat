@@ -221,7 +221,7 @@ DetailCard {
         }
 
         Text {
-            text: root.d.value
+            text: root.d.reading
             color: Theme.ink.primary
             font.pixelSize: Theme.type.reading
             font.bold: true

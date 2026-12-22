@@ -137,6 +137,10 @@ public:
     // display values and needs the label back.
     Q_INVOKABLE QString formatDisplay(Quantity quantity, double display) const;
 
+    // A bare number for the screen. Never "-0", and with a true minus sign, which
+    // is as wide as a digit; a hyphen in front of a large 22 reads as a dash.
+    Q_INVOKABLE static QString printed(double display, int decimals = 0);
+
     // The axis for a quantity, IN THE DISPLAY UNIT - see the header. Returns
     // {min, max, step}; an empty list for a quantity with no fixed axis.
     [[nodiscard]] QList<double> axis(Quantity quantity) const;

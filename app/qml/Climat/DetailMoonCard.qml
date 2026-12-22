@@ -59,6 +59,16 @@ DetailCard {
     content: Item {
         id: viz
 
+        // With no times there is no path, and the sentence below says so. The
+        // phase is still known, so the moon itself stands in for it.
+        MoonGlyph {
+            visible: !root.d.available && root.d.phase !== ""
+            glyphSize: 72
+            illuminated: root.d.illumination
+            waxing: root.d.waxing
+            anchors.centerIn: parent
+        }
+
         // The one thing this card owns that its twin does not: a cool ramp,
         // keyed on altitude with p = 0 at the transit and p = 1 at the horizon.
         // Silver overhead, cool blue where it meets the horizon.
@@ -90,15 +100,14 @@ DetailCard {
         readonly property color moonDark: Theme.isLight ? "#c4cde0" : "#222a4a"
 
         // ---- the cycle, in minutes -------------------------------------------
-        // Minutes up, taken modulo a day, because the moon sets before it rises:
-        // 9:25 PM to 8:03 AM is 10 h 38 m up, not minus 13 h. tSet is the set
-        // expressed in the same continuous frame as the rise, so the arc can be
-        // walked straight through without wrapping.
-        readonly property real upMin:
-            ((root.d.setMin - root.d.riseMin) % 1440 + 1440) % 1440
-        readonly property real tRise: root.d.riseMin
-        readonly property real tSet: tRise + upMin
-        readonly property real tTransit: tRise + upMin / 2
+        // The length of the stay above the horizon and the instant it is highest.
+        // Everything else follows from the two, including a day with no crossing
+        // in it: at 1440 the whole curve is above the horizon and at 0 below.
+        readonly property real upMin: Math.max(0, Math.min(1440, root.d.upMin))
+        readonly property bool crosses: upMin > 0 && upMin < 1440
+        readonly property real tTransit: root.d.transitMin
+        readonly property real tRise: tTransit - upMin / 2
+        readonly property real tSet: tTransit + upMin / 2
         readonly property real tMin: tTransit - 720
         readonly property real tMax: tTransit + 720
         // Now, wrapped into the drawn window. The window is exactly a day, so
@@ -108,20 +117,32 @@ DetailCard {
 
         // ---- the band the arc is drawn in ------------------------------------
         // The mark rides the curve, so the band has to be inset by the mark's own
-        // radius at both ends or the ring hangs outside the content box. The
-        // horizon is placed from the inset rather than from the curve's own
-        // extremes, so both cards in the pair put it at the same height whatever
-        // their tails do.
+        // radius at both ends or the ring hangs outside the content box.
+        //
+        // One day is one turn of the cosine, always the same height and width,
+        // and it is the *horizon* that moves: a short day is a high horizon with
+        // a little of the curve above it. A curve stretched to fit the crossings
+        // instead went round three times across an eight-hour day.
         readonly property real markR: 7
         readonly property real padX: 5
         readonly property real bandH: figures.y
-        readonly property real amp: Math.max(10, (bandH - 2 * markR - 14) / 2)
-        readonly property real horizonY: markR + 8 + amp
+        readonly property real amp: Math.max(10, (bandH - 2 * markR - 6) / 2)
+        readonly property real midY: markR + 3 + amp
+        readonly property real level: Math.cos(Math.PI * upMin / 1440)
+        readonly property real horizonY: midY - level * amp
         readonly property real strokeW: 5
 
-        function altAt(t) { return Math.sin(Math.PI * (t - tRise) / upMin) }
+        function turnAt(t) { return Math.cos((t - tTransit) / 720 * Math.PI) }
+        // Height above the horizon, as a share of the highest it gets.
+        function altAt(t) { return level < 1 ? (turnAt(t) - level) / (1 - level) : -1 }
         function xAt(t) { return padX + (t - tMin) / 1440 * (width - padX * 2) }
-        function yAt(t) { return horizonY - altAt(t) * amp }
+        function yAt(t) { return midY - turnAt(t) * amp }
+
+        function labelY(tall) {
+            if (upMin < 420)
+                return bandH - tall
+            return bandH - horizonY - 3 >= tall ? horizonY + 3 : horizonY - 4 - tall
+        }
 
         function arcPoints(t0, t1, n) {
             var out = []
@@ -163,6 +184,7 @@ DetailCard {
         }
 
         Shape {
+            visible: root.d.available
             anchors.fill: parent
             preferredRendererType: Shape.CurveRenderer
 
@@ -188,7 +210,7 @@ DetailCard {
             ShapePath {
                 strokeColor: "transparent"
                 fillGradient: LinearGradient {
-                    x1: 0; y1: viz.horizonY - viz.amp; x2: 0; y2: viz.horizonY
+                    x1: 0; y1: viz.midY - viz.amp; x2: 0; y2: viz.horizonY
                     // The same three stops the arc and the mark are ramped off,
                     // read out of `skyRamp` rather than written again - see the
                     // twin in DetailSunCard.qml, which had the identical pair of
@@ -205,6 +227,7 @@ DetailCard {
 
         // The horizon. Altitude zero, and the only reference the arc needs.
         Rectangle {
+            visible: root.d.available
             x: 0
             y: Math.round(viz.horizonY) - height / 2
             width: viz.width
@@ -219,6 +242,7 @@ DetailCard {
             model: [viz.tRise, viz.tSet]
             delegate: Rectangle {
                 required property var modelData
+                visible: viz.crosses
                 width: 8; height: 8; radius: 4
                 color: Theme.ink.primary
                 // Uncovered as the pen reaches it, so a crossing is never marked
@@ -237,6 +261,7 @@ DetailCard {
         Item {
             id: nowMark
 
+            visible: root.d.available
             width: 2 * viz.markR
             height: width
             x: viz.xAt(viz.tMark) - viz.markR
@@ -271,25 +296,25 @@ DetailCard {
             }
         }
 
-        // How long the moon is up, centred on the stretch of horizon it measures,
-        // and under it the one fact the status line below does not already carry.
-        // The status line says "Waning Gibbous"; printing that again here - which
-        // this card used to do - spends a line saying nothing.
+        // How long the moon is up, and under it the one fact the status line does
+        // not already carry. Placed as DetailSunCard.qml places its own.
         Text {
             id: spanLabel
+            visible: root.d.available
             text: root.d.upLength
             color: Theme.ink.muted
             font.pixelSize: Theme.type.axis
-            x: Math.round((viz.xAt(viz.tRise) + viz.xAt(viz.tSet) - width) / 2)
-            y: Math.round(viz.horizonY) + 3
+            x: Math.round((viz.width - width) / 2)
+            y: Math.round(viz.labelY(height + litLabel.height))
         }
 
         Text {
             id: litLabel
+            visible: root.d.available
             text: qsTr("%1% lit").arg(Math.round(root.d.illumination * 100))
             color: Theme.ink.muted
             font.pixelSize: Theme.type.axis
-            x: Math.round((viz.xAt(viz.tRise) + viz.xAt(viz.tSet) - width) / 2)
+            x: Math.round((viz.width - width) / 2)
             y: spanLabel.y + spanLabel.height
         }
 
@@ -324,6 +349,8 @@ DetailCard {
                 delegate: Item {
                     required property int index
                     required property var modelData
+
+                    visible: modelData.figTime !== ""
 
                     width: figures.width / 2
                     height: figures.height

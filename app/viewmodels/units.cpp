@@ -147,8 +147,13 @@ QString Units::format(Quantity quantity, double canonical) const
 QString Units::formatDisplay(Quantity quantity, double display) const
 {
     if (qIsNaN(display))
-        return QStringLiteral("-");
-    return QString::number(display, 'f', decimals(quantity)) + symbol(quantity);
+        return QStringLiteral("\u2014");
+    return printed(display, decimals(quantity)) + symbol(quantity);
+}
+
+QString Units::printed(double display, int decimals)
+{
+    return climat::units::figure(display, decimals).replace(QLatin1Char('-'), QChar(0x2212));
 }
 
 // ---- the axes ------------------------------------------------------------------

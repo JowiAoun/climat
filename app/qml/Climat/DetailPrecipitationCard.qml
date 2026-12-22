@@ -61,12 +61,12 @@ DetailCard {
         function xAt(i) { return i * (barW + barGap) }
 
         // The plot runs from the ceiling line down to the baseline. The
-        // ceiling sits half a label below the top of the box so its number can
-        // be centred on it rather than hang over the edge; the baseline sits
+        // ceiling is clear of the caption, because a certain hour reaches it and
+        // a wet day is a row of them across the words; the baseline sits
         // just above the reading's line box, which puts it a comfortable
         // sixteen pixels clear of the digits - a 34px line box carries that
         // much leading above the caps - without any of it spent on air.
-        readonly property real ceilY: caption.height / 2
+        readonly property real ceilY: caption.height + 4
         readonly property real baseY: Math.max(ceilY + 10, reading.y - 2)
         readonly property real plotH: baseY - ceilY
 
@@ -105,11 +105,11 @@ DetailCard {
         // end of the line they are measured against.
         Text {
             id: caption
-            text: qsTr("Chance of rain")
+            text: qsTr("Chance of precipitation")
             color: Theme.ink.dim
             font.pixelSize: Theme.type.axis
             anchors.left: parent.left
-            y: viz.ceilY - height / 2
+            y: 0
         }
 
         // There is no ceiling rule. The scale is a probability, so 100% is

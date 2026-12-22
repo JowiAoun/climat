@@ -57,6 +57,9 @@ DetailCard {
     content: Item {
         id: viz
 
+        // With no times there is no path, and the sentence below says so.
+        visible: root.d.available
+
         // The one thing this card owns that its twin does not: a warm ramp,
         // keyed on altitude with p = 0 at the zenith and p = 1 at the horizon.
         // The same three stops fill the arc and tint the mark, so the mark's
@@ -68,15 +71,14 @@ DetailCard {
         ]
 
         // ---- the cycle, in minutes -------------------------------------------
-        // Minutes up, taken modulo a day so a set-before-rise pair (which is what
-        // the moon hands its twin) measures the up-window rather than a negative
-        // number. tSet is the set expressed in the same continuous frame as the
-        // rise, so the arc can be walked straight through without wrapping.
-        readonly property real upMin:
-            ((root.d.setMin - root.d.riseMin) % 1440 + 1440) % 1440
-        readonly property real tRise: root.d.riseMin
-        readonly property real tSet: tRise + upMin
-        readonly property real tTransit: tRise + upMin / 2
+        // The length of the stay above the horizon and the instant it is highest.
+        // Everything else follows from the two, including a day with no crossing
+        // in it: at 1440 the whole curve is above the horizon and at 0 below.
+        readonly property real upMin: Math.max(0, Math.min(1440, root.d.upMin))
+        readonly property bool crosses: upMin > 0 && upMin < 1440
+        readonly property real tTransit: root.d.transitMin
+        readonly property real tRise: tTransit - upMin / 2
+        readonly property real tSet: tTransit + upMin / 2
         readonly property real tMin: tTransit - 720
         readonly property real tMax: tTransit + 720
         // Now, wrapped into the drawn window. The window is exactly a day, so
@@ -86,20 +88,32 @@ DetailCard {
 
         // ---- the band the arc is drawn in ------------------------------------
         // The mark rides the curve, so the band has to be inset by the mark's own
-        // radius at both ends or the ring hangs outside the content box - which
-        // is exactly what this card used to do at the top. The horizon is placed
-        // from the inset rather than from the curve's own extremes, so both cards
-        // in the pair put it at the same height whatever their tails do.
+        // radius at both ends or the ring hangs outside the content box.
+        //
+        // One day is one turn of the cosine, always the same height and width,
+        // and it is the *horizon* that moves: a short day is a high horizon with
+        // a little of the curve above it. A curve stretched to fit the crossings
+        // instead went round three times across an eight-hour day.
         readonly property real markR: 7
         readonly property real padX: 5
         readonly property real bandH: figures.y
-        readonly property real amp: Math.max(10, (bandH - 2 * markR - 14) / 2)
-        readonly property real horizonY: markR + 8 + amp
+        readonly property real amp: Math.max(10, (bandH - 2 * markR - 6) / 2)
+        readonly property real midY: markR + 3 + amp
+        readonly property real level: Math.cos(Math.PI * upMin / 1440)
+        readonly property real horizonY: midY - level * amp
         readonly property real strokeW: 5
 
-        function altAt(t) { return Math.sin(Math.PI * (t - tRise) / upMin) }
+        function turnAt(t) { return Math.cos((t - tTransit) / 720 * Math.PI) }
+        // Height above the horizon, as a share of the highest it gets.
+        function altAt(t) { return level < 1 ? (turnAt(t) - level) / (1 - level) : -1 }
         function xAt(t) { return padX + (t - tMin) / 1440 * (width - padX * 2) }
-        function yAt(t) { return horizonY - altAt(t) * amp }
+        function yAt(t) { return midY - turnAt(t) * amp }
+
+        function labelY(tall) {
+            if (upMin < 420)
+                return bandH - tall
+            return bandH - horizonY - 3 >= tall ? horizonY + 3 : horizonY - 4 - tall
+        }
 
         function arcPoints(t0, t1, n) {
             var out = []
@@ -167,7 +181,7 @@ DetailCard {
             ShapePath {
                 strokeColor: "transparent"
                 fillGradient: LinearGradient {
-                    x1: 0; y1: viz.horizonY - viz.amp; x2: 0; y2: viz.horizonY
+                    x1: 0; y1: viz.midY - viz.amp; x2: 0; y2: viz.horizonY
                     // The same three stops the arc and the mark are ramped off,
                     // read out of `skyRamp` rather than written again. QML
                     // cannot generate GradientStop *elements* from a Repeater -
@@ -202,6 +216,7 @@ DetailCard {
             model: [viz.tRise, viz.tSet]
             delegate: Rectangle {
                 required property var modelData
+                visible: viz.crosses
                 width: 8; height: 8; radius: 4
                 color: Theme.ink.primary
                 // Uncovered as the pen reaches it, so a crossing is never marked
@@ -228,17 +243,17 @@ DetailCard {
             y: viz.yAt(viz.tMark) - height / 2
         }
 
-        // How long the sun is up, centred on the stretch of horizon it measures.
-        // It sits just under the horizon because that band is empty by
-        // construction - the arc is above it between the crossings - and the card
-        // is too short to spend a row of its own on the label.
+        // How long the sun is up, in the empty part of the band: under the horizon
+        // between the crossings, or on the floor of the band when they are too
+        // close together to hold it, or above the horizon when there is no room
+        // below.
         Text {
             id: spanLabel
             text: root.d.dayLength
             color: Theme.ink.muted
             font.pixelSize: Theme.type.axis
-            x: Math.round((viz.xAt(viz.tRise) + viz.xAt(viz.tSet) - width) / 2)
-            y: Math.round(viz.horizonY) + 3
+            x: Math.round((viz.width - width) / 2)
+            y: Math.round(viz.labelY(height))
         }
 
         // The two readings, co-equal, so both take the pair size. Each figure is
@@ -272,6 +287,8 @@ DetailCard {
                 delegate: Item {
                     required property int index
                     required property var modelData
+
+                    visible: modelData.figTime !== ""
 
                     width: figures.width / 2
                     height: figures.height
