@@ -247,6 +247,31 @@ if(TARGET Qt6::DBus AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
     endif()
 endif()
 
+# ---- the daemon, over a real bus ---------------------------------------------
+#
+# What only a second process can show: a client that vanishes, and a daemon
+# that another one replaces.
+if(TARGET climat-daemon AND CLIMAT_DBUS_RUN_SESSION)
+    add_executable(tst_daemonbus tst_daemonbus.cpp)
+
+    target_link_libraries(tst_daemonbus PRIVATE
+        climat_daemon_core climat_testsupport Qt6::Test Qt6::DBus)
+    target_compile_definitions(tst_daemonbus PRIVATE
+        CLIMAT_DAEMON_BINARY="$<TARGET_FILE:climat-daemon>"
+    )
+    add_dependencies(tst_daemonbus climat-daemon)
+
+    climat_forbid_gui(tst_daemonbus)
+
+    add_test(NAME tst_daemonbus
+        COMMAND ${CMAKE_SOURCE_DIR}/scripts/dbus-test.sh $<TARGET_FILE:tst_daemonbus>
+    )
+    set_tests_properties(tst_daemonbus PROPERTIES
+        ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_FORCE_STDERR_LOGGING=1;LC_ALL=C.UTF-8;TZ=UTC"
+        TIMEOUT 120
+    )
+endif()
+
 # ---- the daemon's service, without the bus -----------------------------------
 #
 # Registered by hand rather than through climat_add_test() because it links the

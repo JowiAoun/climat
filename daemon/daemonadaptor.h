@@ -35,6 +35,7 @@
 #pragma once
 
 #include <QDBusAbstractAdaptor>
+#include <QMultiHash>
 #include <QObject>
 #include <QString>
 #include <QStringList>
@@ -42,6 +43,8 @@
 #include "daemonconfig.h"
 
 class SnapshotService;
+class QDBusMessage;
+class QDBusServiceWatcher;
 
 class DaemonAdaptor : public QDBusAbstractAdaptor
 {
@@ -71,7 +74,8 @@ public Q_SLOTS:
     [[nodiscard]] QString Subscribe(const QString    &placeId,
                                     const QStringList &fields,
                                     int                hours,
-                                    int                days);
+                                    int                days,
+                                    const QDBusMessage &call);
 
     bool Unsubscribe(const QString &token);
 
@@ -89,6 +93,8 @@ public Q_SLOTS:
     // is not in the list, because it is an alias rather than a place.
     [[nodiscard]] QStringList ListPlaces();
 
+    [[nodiscard]] QString DescribePlaces();
+
 Q_SIGNALS:
     void SnapshotChanged(const QString &token, const QString &json);
 
@@ -105,4 +111,10 @@ Q_SIGNALS:
 
 private:
     SnapshotService *m_service;
+
+    // Who asked for each subscription, by unique bus name. A widget host that
+    // crashed or was killed never says goodbye, and its place would otherwise be
+    // fetched for the rest of the session.
+    QDBusServiceWatcher         *m_clients;
+    QMultiHash<QString, QString> m_tokensByClient;
 };

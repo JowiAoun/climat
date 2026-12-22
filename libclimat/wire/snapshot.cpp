@@ -201,6 +201,11 @@ QJsonObject buildSnapshot(const SnapshotSource &source, const FieldMask &mask)
         root.insert(QStringLiteral("place"), place);
     }
 
+    if (!source.temperatureUnit.isEmpty() && mask.wantsAnyUnder(QStringLiteral("units"))) {
+        root.insert(QStringLiteral("units"),
+                    QJsonObject{ { QStringLiteral("temperature"), source.temperatureUnit } });
+    }
+
     if (mask.wantsAnyUnder(QStringLiteral("current"))) {
         // The same reading the app shows. The provider's own block can be hours
         // old by the time a cached forecast is drawn.
@@ -387,6 +392,7 @@ QJsonObject buildSnapshot(const SnapshotSource &source, const FieldMask &mask)
         // "there is nothing in force", and a widget must not claim the second
         // when it means the first.
         root.insert(QStringLiteral("alertsKnown"), source.alerts.isValid());
+        root.insert(QStringLiteral("alertsCovered"), source.alertsCovered);
     }
 
     return root;

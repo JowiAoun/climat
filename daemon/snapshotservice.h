@@ -116,11 +116,19 @@ public:
 
     bool unsubscribe(const QString &token);
 
+    // Fetch for everything subscribed to. The poll calls it, and so does a
+    // machine that has just woken up.
+    void refreshAll();
+
     void requestRefresh(const QString &placeId);
 
     [[nodiscard]] QByteArray catalogue() const;
 
     [[nodiscard]] QStringList placeIds() const;
+
+    // The same places with their names, as JSON: [{"id","label","home"}].
+    // For a settings window, which cannot offer a list of row numbers.
+    [[nodiscard]] QByteArray describePlaces() const;
 
 Q_SIGNALS:
     // One signal per subscription, with the token first so a reader can filter

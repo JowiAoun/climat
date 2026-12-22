@@ -139,6 +139,15 @@ struct SnapshotSource {
     // reading on screen, never a blank tile.
     QString servedBy;
     bool    fromCache = false;
+
+    // Whether any warning service covers this place. False is the one case
+    // where waiting longer for an answer is no use.
+    bool alertsCovered = true;
+
+    // "celsius" or "fahrenheit": what the reader has the app set to. Every
+    // number here stays canonical. This is for a reader with no units of its
+    // own, which is GNOME's top bar.
+    QString temperatureUnit;
 };
 
 // The snapshot, masked.

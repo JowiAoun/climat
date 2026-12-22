@@ -3,6 +3,7 @@
 
 #include "snapshotservice.h"
 
+#include "app/settingskeys.h"
 #include "libclimat/cache/cachestore.h"
 #include "libclimat/core/clock.h"
 #include "libclimat/net/httpclient.h"
@@ -14,11 +15,16 @@
 #include "libclimat/providers/openmeteo/openmeteoforecastprovider.h"
 #include "libclimat/providers/registry.h"
 
+#include <QCoreApplication>
 #include <QFile>
 #include <QFileInfo>
 #include <QFileSystemWatcher>
 #include <QFutureWatcher>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QSet>
+#include <QSettings>
 #include <QTimer>
 
 #include <algorithm>
@@ -324,6 +330,22 @@ QStringList SnapshotService::placeIds() const
     return ids;
 }
 
+QByteArray SnapshotService::describePlaces() const
+{
+    const QList<Place> all = isFixtureMode() ? QList<Place>{ m_fixture.place } : m_places->places();
+
+    QJsonArray out;
+    for (const Place &p : all) {
+        out.append(QJsonObject{
+            { QStringLiteral("id"),
+              isFixtureMode() ? QStringLiteral("fixture") : QString::number(p.id) },
+            { QStringLiteral("label"), p.label() },
+            { QStringLiteral("home"), p.isHome },
+        });
+    }
+    return QJsonDocument(out).toJson(QJsonDocument::Compact);
+}
+
 // ---- the bus ----------------------------------------------------------------
 
 SnapshotService::Watched &SnapshotService::ensureWatched(const QString &placeId)
@@ -473,6 +495,17 @@ QByteArray SnapshotService::snapshot(const QString    &placeId,
     source.servedBy   = watched.servedBy;
     source.fromCache  = watched.fromCache;
 
+    source.alertsCovered = !m_registry->alertChain(watched.place.coordinate).isEmpty();
+    if (!isFixtureMode()) {
+        // Read each time and not kept: the app writes it and nothing says so.
+        const QSettings settings(QSettings::IniFormat, QSettings::UserScope,
+                                 QCoreApplication::organizationName(),
+                                 QCoreApplication::applicationName());
+        source.temperatureUnit =
+            settings.value(QString::fromLatin1(settingskeys::temperatureUnit),
+                           QStringLiteral("celsius")).toString();
+    }
+
     return wire::encode(wire::buildSnapshot(source, wire::FieldMask::fromFields(fields)));
 }
 
@@ -557,7 +590,11 @@ void SnapshotService::onPollTimeout()
     // and the worst case becomes "the widgets follow within five minutes"
     // rather than "the widgets never follow".
     reloadPlaces();
+    refreshAll();
+}
 
+void SnapshotService::refreshAll()
+{
     // Only what somebody is actually looking at. A place with no subscription
     // and no recent GetSnapshot is not refreshed, which is what keeps a daemon
     // with ten saved cities from making ten requests for the nine nobody has

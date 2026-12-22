@@ -62,6 +62,7 @@ qt_add_executable(climat-daemon
     main.cpp
     daemonadaptor.h
     daemonadaptor.cpp
+    wakelistener.h
 )
 
 target_link_libraries(climat-daemon PRIVATE

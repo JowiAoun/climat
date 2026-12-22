@@ -47,6 +47,7 @@
 #include "daemonadaptor.h"
 #include "daemonconfig.h"
 #include "snapshotservice.h"
+#include "wakelistener.h"
 
 #include "libclimat/providers/fixture/fixtureprovider.h"
 
@@ -262,6 +263,24 @@ int main(int argc, char *argv[])
                      CLIMAT_DAEMON_SERVICE);
         return 5;
     }
+
+    // --replace from another daemon. Two of them fetching the same places, one
+    // with nobody to serve, is what staying would mean.
+    QObject::connect(bus.interface(), &QDBusConnectionInterface::serviceUnregistered, &app,
+                     [](const QString &name) {
+                         if (name == QLatin1String(CLIMAT_DAEMON_SERVICE))
+                             QCoreApplication::quit();
+                     });
+
+    // The poll timer stands still while the machine sleeps, so a laptop opened
+    // in the morning would show last night's weather until it next came round.
+    // The network needs a moment to come back first.
+    auto *woken = new WakeListener(service);
+    QDBusConnection::systemBus().connect(QStringLiteral("org.freedesktop.login1"),
+                                         QStringLiteral("/org/freedesktop/login1"),
+                                         QStringLiteral("org.freedesktop.login1.Manager"),
+                                         QStringLiteral("PrepareForSleep"), woken,
+                                         SLOT(onPrepareForSleep(bool)));
 
     return QCoreApplication::exec();
 }
