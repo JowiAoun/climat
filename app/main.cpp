@@ -21,6 +21,20 @@
 
 int main(int argc, char *argv[])
 {
+#if defined(Q_OS_LINUX) && !defined(Q_OS_ANDROID)
+    // `climat --version` over ssh, which is where a bug report often starts. Qt
+    // aborts without a display before it has read a single flag, and neither of
+    // these two needs one.
+    if (qEnvironmentVariableIsEmpty("DISPLAY") && qEnvironmentVariableIsEmpty("WAYLAND_DISPLAY")
+        && qEnvironmentVariableIsEmpty("QT_QPA_PLATFORM")) {
+        for (int i = 1; i < argc; ++i) {
+            const QByteArrayView flag(argv[i]);
+            if (flag == "--version" || flag == "-v" || flag == "--help" || flag == "-h")
+                qputenv("QT_QPA_PLATFORM", "offscreen");
+        }
+    }
+#endif
+
     QGuiApplication app(argc, argv);
 
     // ---- 1. identity -------------------------------------------------------
