@@ -354,7 +354,7 @@ void SnapshotService::warmFromCache(Watched &watched)
     ForecastRequest request;
     request.coord      = watched.place.coordinate;
     request.days       = forecastDays;
-    request.timeZone   = QTimeZone(watched.place.timezone.toUtf8());
+    request.timeZone   = watched.place.zone();
     request.cachedOnly = true;
 
     // Asked of the providers directly rather than through the registry's walk.
@@ -585,7 +585,7 @@ void SnapshotService::fetch(const QString &placeId)
     ForecastRequest request;
     request.coord    = it->place.coordinate;
     request.days     = forecastDays;
-    request.timeZone = QTimeZone(it->place.timezone.toUtf8());
+    request.timeZone = it->place.zone();
 
     auto *forecast = new QFutureWatcher<Result<ForecastAnswer>>(this);
     connect(forecast, &QFutureWatcherBase::finished, this, [this, forecast, placeId]() {

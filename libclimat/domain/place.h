@@ -38,6 +38,7 @@
 
 #include <QDateTime>
 #include <QString>
+#include <QTimeZone>
 
 #include <optional>
 
@@ -79,6 +80,10 @@ struct Place {
     // "Toronto, Ontario" - the string the location bar shows. Falls back to
     // the bare name rather than leaving a trailing comma.
     [[nodiscard]] QString label() const;
+
+    // `timezone` as a zone, and an invalid one when there is no name. Asked
+    // directly, QTimeZone answers an empty name with this machine's own zone.
+    [[nodiscard]] QTimeZone zone() const;
 
     // Whether two Places are the same place upstream. Compares geonamesId when
     // both have one, and the rounded coordinate otherwise - rounded, because

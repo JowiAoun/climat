@@ -696,7 +696,7 @@ void ConditionsData::setSnapshot(const Forecast &forecast, const AirQuality &air
     if (forecast.timeZone.isValid())
         m_zone = forecast.timeZone;
     else if (!place.timezone.isEmpty())
-        m_zone = QTimeZone(place.timezone.toUtf8());
+        m_zone = place.zone();
     else
         m_zone = QTimeZone::UTC;
 

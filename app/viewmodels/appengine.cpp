@@ -496,7 +496,7 @@ void AppEngine::fetch(bool cachedOnly)
     // makes DailyPoint::date mean anything, and is why Place carries an IANA id
     // rather than an offset.
     if (!current.timezone.isEmpty())
-        request.timeZone = QTimeZone(current.timezone.toUtf8());
+        request.timeZone = current.zone();
 
     const quint64 generation = m_generation;
 
@@ -638,7 +638,7 @@ void AppEngine::fetch(bool cachedOnly)
                 }
 
                 m_alerts->setRefreshFailed(false);
-                m_alerts->setTimeZone(QTimeZone(place().timezone.toUtf8()));
+                m_alerts->setTimeZone(place().zone());
                 m_alerts->apply(result.value().value);
             });
     const QFuture<Result<AlertAnswer>> alertFuture = m_registry->fetchAlerts(alerts);
@@ -867,7 +867,7 @@ QString AppEngine::localTime() const
         const Place current = place();
         if (current.timezone.isEmpty())
             return {};
-        zone = QTimeZone(current.timezone.toUtf8());
+        zone = current.zone();
     }
     if (!zone.isValid())
         return {};

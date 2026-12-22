@@ -25,6 +25,11 @@ QString Place::label() const
     return name + QStringLiteral(", ") + admin1;
 }
 
+QTimeZone Place::zone() const
+{
+    return timezone.isEmpty() ? QTimeZone() : QTimeZone(timezone.toUtf8());
+}
+
 bool Place::isSameEntity(const Place &other) const
 {
     if (geonamesId != 0 && other.geonamesId != 0)
