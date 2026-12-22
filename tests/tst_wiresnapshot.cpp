@@ -158,6 +158,10 @@ private slots:
     void absentReadingIsNullNotZero();
     void sliceStartsAtNow();
     void dailySliceStartsToday();
+    void todayIsThePlacesToday_data();
+    void todayIsThePlacesToday();
+    void theFirstHourIsTheOneWeAreIn();
+    void anOldReadingIsNotCurrent();
 
     void alwaysCarriesEnoughToBeJudged();
     void timezoneTravelsEvenWithoutPlace();
@@ -246,10 +250,10 @@ void TestWireSnapshot::absentReadingIsNullNotZero()
     const QJsonArray precip =
         snap.value(QStringLiteral("hourly")).toObject().value(QStringLiteral("precipitation")).toArray();
 
-    // The fixture omits +2 h, and the slice starts at +0 h, so index 2.
     QCOMPARE(precip.at(0).toDouble(), 0.5);
-    QVERIFY2(precip.at(2).isNull(), "an absent reading must be null, never 0");
-    QVERIFY(!precip.at(2).isDouble());
+    // Stamped two hours on, so it is the amount of the hour that starts at one.
+    QVERIFY2(precip.at(1).isNull(), "an absent reading must be null, never 0");
+    QVERIFY(!precip.at(1).isDouble());
 }
 
 void TestWireSnapshot::sliceStartsAtNow()
@@ -284,6 +288,63 @@ void TestWireSnapshot::dailySliceStartsToday()
              kNow.date().toString(Qt::ISODate));
     // Seeded with the day offset: today is 0, not yesterday's -1.
     QCOMPARE(daily.value(QStringLiteral("temperatureMax")).toArray().at(0).toDouble(), 0.0);
+}
+
+void TestWireSnapshot::todayIsThePlacesToday_data()
+{
+    QTest::addColumn<QString>("zone");
+    QTest::addColumn<int>("hour");
+    // The clock hands out UTC. At 9 PM in Toronto that is already tomorrow,
+    // and at 8 AM in Tokyo it is still yesterday.
+    QTest::newRow("evening in Toronto") << QStringLiteral("America/Toronto") << 21;
+    QTest::newRow("morning in Tokyo") << QStringLiteral("Asia/Tokyo") << 8;
+}
+
+void TestWireSnapshot::todayIsThePlacesToday()
+{
+    QFETCH(QString, zone);
+    QFETCH(int, hour);
+
+    const QTimeZone      local(zone.toUtf8());
+    wire::SnapshotSource source = makeSource();
+    source.forecast.timeZone    = local;
+    source.now = QDateTime(kNow.date(), QTime(hour, 0), local).toUTC();
+
+    const QJsonObject snap =
+        wire::buildSnapshot(source, wire::FieldMask::fromFields({QStringLiteral("daily.temperatureMax")}));
+    QCOMPARE(snap.value(QStringLiteral("daily")).toObject().value(QStringLiteral("date"))
+                 .toArray().at(0).toString(),
+             kNow.date().toString(Qt::ISODate));
+}
+
+void TestWireSnapshot::theFirstHourIsTheOneWeAreIn()
+{
+    wire::SnapshotSource source = makeSource();
+    source.now                  = kNow.addSecs(20 * 60);
+    // Stamped 13:00, so it fell between noon and one.
+    for (HourlyPoint &hour : source.forecast.hourly) {
+        if (hour.time == kNow.addSecs(3600))
+            hour.precipitation = 7.0;
+    }
+
+    const QJsonObject hourly =
+        wire::buildSnapshot(source, wire::FieldMask::fromFields({QStringLiteral("hourly")}))
+            .value(QStringLiteral("hourly")).toObject();
+    QCOMPARE(hourly.value(QStringLiteral("temperature")).toArray().at(0).toDouble(), 0.0);
+    QCOMPARE(hourly.value(QStringLiteral("precipitation")).toArray().at(0).toDouble(), 7.0);
+}
+
+void TestWireSnapshot::anOldReadingIsNotCurrent()
+{
+    // A forecast fetched five hours ago and still being drawn. The hour is the
+    // reading then, as it is in the app.
+    wire::SnapshotSource source = makeSource();
+    source.now                  = kNow.addSecs(5 * 3600);
+
+    const QJsonObject current =
+        wire::buildSnapshot(source, wire::FieldMask::fromFields({QStringLiteral("current")}))
+            .value(QStringLiteral("current")).toObject();
+    QCOMPARE(current.value(QStringLiteral("temperature")).toDouble(), 5.0);
 }
 
 // ---- what always travels ----------------------------------------------------

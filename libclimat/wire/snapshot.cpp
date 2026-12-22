@@ -3,6 +3,9 @@
 
 #include "libclimat/wire/snapshot.h"
 
+#include "libclimat/domain/hourconvention.h"
+#include "libclimat/domain/observation.h"
+
 #include <QJsonArray>
 #include <QJsonDocument>
 
@@ -44,13 +47,12 @@ QJsonValue day(const QDate &value)
 // Rule 3: a slice starts at `now`. The forecast carries a day of the past, so
 // index 0 is behind us and a widget asking for six hours means the next six.
 //
-// The hour containing `now` is the first one included, not the one after it:
-// an "hourly" point is the hour *ending* at its timestamp, so the point the
-// user is living through is the first one they expect to see.
-qsizetype firstHourAtOrAfter(const QList<HourlyPoint> &hourly, const QDateTime &now)
+// The hour containing `now` is the first one included: at twenty past two the
+// first column is 2 PM, as it is in the app.
+qsizetype hourContaining(const QList<HourlyPoint> &hourly, const QDateTime &now)
 {
     for (qsizetype i = 0; i < hourly.size(); ++i) {
-        if (hourly.at(i).time >= now)
+        if (hourly.at(i).time.addSecs(3600) > now)
             return i;
     }
     return hourly.size();
@@ -153,7 +155,7 @@ QJsonObject buildSnapshot(const SnapshotSource &source, const FieldMask &mask)
     // snapshot built before any forecast arrived.
     QTimeZone zone = source.forecast.timeZone;
     if (!zone.isValid() && !source.place.timezone.isEmpty())
-        zone = QTimeZone(source.place.timezone.toUtf8());
+        zone = source.place.zone();
 
     // These five are unconditional. A reader has to be able to work out how
     // old this is, and whether it understands the shape, before it reads a
@@ -200,7 +202,9 @@ QJsonObject buildSnapshot(const SnapshotSource &source, const FieldMask &mask)
     }
 
     if (mask.wantsAnyUnder(QStringLiteral("current"))) {
-        const CurrentConditions &c = source.forecast.current;
+        // The same reading the app shows. The provider's own block can be hours
+        // old by the time a cached forecast is drawn.
+        const CurrentConditions c = observationAt(source.forecast, source.now);
         QJsonObject current;
 
         const auto put = [&](const char *leaf, const QJsonValue &value) {
@@ -230,8 +234,10 @@ QJsonObject buildSnapshot(const SnapshotSource &source, const FieldMask &mask)
     }
 
     if (source.hours != 0 && mask.wantsAnyUnder(QStringLiteral("hourly"))) {
-        const QList<HourlyPoint> &points = source.forecast.hourly;
-        const qsizetype           from   = firstHourAtOrAfter(points, source.now);
+        // An amount describes the hour that starts at its time, as it does on
+        // every screen in the app.
+        const QList<HourlyPoint> points = asHourStarting(source.forecast.hourly);
+        const qsizetype          from   = hourContaining(points, source.now);
         const qsizetype count = clampCount(points.size() - from, source.hours);
 
         QJsonObject hourly;
@@ -274,7 +280,8 @@ QJsonObject buildSnapshot(const SnapshotSource &source, const FieldMask &mask)
 
     if (source.days != 0 && mask.wantsAnyUnder(QStringLiteral("daily"))) {
         const QList<DailyPoint> &points = source.forecast.daily;
-        const QDate              today  = source.now.date();
+        const QDate              today =
+            (zone.isValid() ? source.now.toTimeZone(zone) : source.now).date();
         const qsizetype          from   = firstDayAtOrAfter(points, today);
         const qsizetype count = clampCount(points.size() - from, source.days);
 
