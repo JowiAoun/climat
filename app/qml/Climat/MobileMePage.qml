@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Me: preferences, places, where the data comes from.
 //
-// The reference has no screenshot of this tab and the nav bar has five slots,
+// The reference has no screenshot of this tab and the nav bar has a slot for it,
 // so this is the one screen here that is a proposal rather than a rebuild.
 //
 // It used to end with a line saying "nothing on this screen is wired up", and
@@ -40,86 +40,15 @@
 // So there is nothing to keep in step here. Registering MET Norway put MET
 // Norway on this card; registering the fixture provider put the recording on
 // it, saying which afternoon it is.
+pragma ComponentBehavior: Bound
+
 import QtQuick
 
 MobilePage {
     id: root
 
-    // The row shape for the two cards below. It used to serve four of them -
-    // Appearance and Units are PrefGroup/PrefRow now, which is a richer row with
-    // a subtitle and a control slot - and it stays for the two that are a name
-    // and a value with nothing to explain.
-    //
-    // Not replaced by PrefRow as well, which was the tempting tidy-up: a place
-    // is not a preference. These rows are a list of things the reader added,
-    // where the trailing text says which one is home rather than what a control
-    // is set to, and a card of them inside a preferences group would say the
-    // wrong thing about what they are.
-    component SettingRow: Item {
-        id: settingRow
-
-        property string text
-        property string value
-        property bool last: false
-        property bool tappable: false
-
-        signal activated()
-
-        width: parent ? parent.width : 0
-
-        // The floor, and it used to be 42. A settings row is a target whose
-        // size is its affordance, so two more pixels is the fix and not a
-        // workaround for one - which is the same call the metric picker's menu
-        // rows make, and the reason they are now the same height.
-        height: Theme.metric.hitMin
-
-        Rectangle {
-            anchors.fill: parent
-            anchors.leftMargin: -8
-            anchors.rightMargin: -8
-            radius: Theme.metric.controlRadius
-            color: rowHover.hovered ? Theme.surface.raised : "transparent"
-            Behavior on color {
-                ColorAnimation { duration: Theme.motion.tint; easing.type: Easing.OutCubic }
-            }
-        }
-
-        Text {
-            textFormat: Text.PlainText
-            text: settingRow.text
-            color: Theme.ink.primary
-            font.pixelSize: Theme.type.status
-            anchors.left: parent.left
-            anchors.verticalCenter: parent.verticalCenter
-        }
-
-        Text {
-            text: settingRow.value
-            color: Theme.ink.muted
-            font.pixelSize: Theme.type.status
-            anchors.right: parent.right
-            anchors.verticalCenter: parent.verticalCenter
-        }
-
-        Rectangle {
-            visible: !settingRow.last
-            anchors.left: parent.left
-            anchors.right: parent.right
-            anchors.bottom: parent.bottom
-            height: 1
-            color: Theme.line.gridWeak
-        }
-
-        HoverHandler {
-            id: rowHover
-            enabled: settingRow.tappable
-            cursorShape: Qt.PointingHandCursor
-        }
-        TapHandler {
-            enabled: settingRow.tappable
-            onTapped: settingRow.activated()
-        }
-    }
+    signal pickerRequested()
+    property bool pickerOpen: false
 
     Text {
         width: root.spanWidth(2)
@@ -133,32 +62,62 @@ MobilePage {
 
     PrefUnits { width: root.spanWidth(1) }
 
-    MobileCard {
+    PrefGroup {
         width: root.spanWidth(1)
         title: qsTr("Places")
-        content: Column {
-            Repeater {
-                model: Engine.places
 
-                delegate: SettingRow {
-                    required property int index
-                    required property string label
-                    required property bool isHome
+        Repeater {
+            model: Engine.places
 
-                    text: label
-                    value: isHome ? qsTr("Home") : ""
-                    last: index === Engine.places.count - 1
-                    tappable: true
-                    onActivated: Engine.selectPlace(index)
+            delegate: PrefRow {
+                id: place
+                required property int index
+                required property string label
+                required property bool isHome
+
+                title: label
+                control: Row {
+                    spacing: 10
+                    Text {
+                        text: place.isHome ? qsTr("Home") : ""
+                        visible: text !== ""
+                        color: Theme.ink.muted
+                        font.pixelSize: Theme.type.status
+                    }
+                    Text {
+                        text: "\u2713"
+                        visible: place.index === Engine.places.currentIndex
+                        color: Theme.accent.fill
+                        font.pixelSize: Theme.type.status
+                        font.bold: true
+                    }
                 }
+                onActivated: Engine.selectPlace(index)
             }
+        }
+
+        PrefRow {
+            title: qsTr("Add or remove a place")
+            onActivated: root.pickerRequested()
         }
     }
 
-    MobileCard {
+    PrefGroup {
         width: root.spanWidth(1)
         title: qsTr("Data sources")
-        content: SourcesList { }
+
+        Item {
+            width: parent.width
+            implicitHeight: sources.implicitHeight + 24
+            height: implicitHeight
+
+            SourcesList {
+                id: sources
+                x: 16
+                y: 12
+                width: parent.width - 32
+            }
+        }
     }
 
     PrefAbout { width: root.spanWidth(1) }

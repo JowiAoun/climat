@@ -17,12 +17,6 @@
 // the radio draws by filling neither dot. Nothing here can express a preference
 // the per-quantity model cannot hold, and nothing is unreachable.
 //
-// The reference screen this is modelled on arrives at the same place from the
-// other direction: it offers °C or °F, and then a separate "precipitation in
-// inches" switch that overrides it. That switch is an admission that the bundle
-// is not enough, and it is the second row of this group for exactly that reason
-// - it is the override people actually reach for, promoted out of the five.
-//
 // ---- the lists are Units', not this file's ------------------------------------
 //
 // `Units.systemChoices()` and `Units.choicesFor()` both come from C++, and both
@@ -42,16 +36,6 @@ PrefGroup {
     id: root
 
     title: qsTr("Units & measurements")
-
-    // The next option in a quantity's list, wrapping. Same helper MobileMePage
-    // carried, moved here with the rows that use it.
-    function cycle(quantity, current) {
-        var options = Units.choicesFor(quantity)
-        for (var i = 0; i < options.length; ++i)
-            if (options[i].id === current)
-                return options[(i + 1) % options.length].id
-        return options.length > 0 ? options[0].id : current
-    }
 
     // A dot rather than a check: a radio in a group of two mutually exclusive
     // options, which is what this is, and a check mark would say the two could
@@ -108,89 +92,58 @@ PrefGroup {
         }
     }
 
-    // ---- the override that is worth promoting -------------------------------
-    //
-    // Precipitation, on its own, above the other four. Not because it is more
-    // important than wind but because it is the one quantity people mix: a
-    // reader on Celsius who reads rainfall in inches is common enough that the
-    // reference screen has this exact switch, and reaching it through the row
-    // below would mean cycling a control whose other position they do not want.
-    //
-    // Switching it on when the preset is metric is what makes `Units.system`
-    // answer "custom", and both radios above go empty. That is the model being
-    // honest rather than a glitch: the units are no longer either bundle.
-    PrefRow {
-        title: qsTr("Precipitation in inches")
-        subtitle: qsTr("Rain and snow depth in inches rather than millimetres.")
-        control: PrefSwitch {
-            checked: Units.precipitation === "in"
-            onToggled: Settings.precipitationUnit =
-                Units.precipitation === "in" ? "mm" : "in"
-        }
-        onActivated: Settings.precipitationUnit = Units.precipitation === "in" ? "mm" : "in"
-    }
-
     // ---- the five, individually ---------------------------------------------
     //
-    // Tapping one cycles it, which is the control MobileMePage established and
-    // the right one here: there are five wind units, and a picker for a row a
-    // reader touches twice a year is a sheet nobody wanted. The current value is
-    // on the row, so the cycle shows its result rather than hiding it.
-    //
-    // No subtitles. These are the rows where the title genuinely says everything
-    // - "Wind - km/h" needs no sentence - and PrefRow's compact shape is for
-    // exactly this case.
-    PrefRow {
+    // Every choice is on the row. The value on its own looked like a label, and
+    // nothing said a tap would change it or what it would change to.
+    component UnitRow: PrefRow {
+        id: unitRow
+
+        required property int quantity
+        property string current
+        signal picked(string id)
+
+        interactive: false
+        control: PrefSegment {
+            label: unitRow.title
+            options: Units.choicesFor(unitRow.quantity)
+            currentId: unitRow.current
+            onSelected: function (id) { unitRow.picked(id) }
+        }
+    }
+
+    UnitRow {
         title: qsTr("Temperature")
-        control: Text {
-            text: Units.bareSymbol(Units.Temperature)
-            color: Theme.ink.muted
-            font.pixelSize: Theme.type.status
-        }
-        onActivated: Settings.temperatureUnit =
-            root.cycle(Units.Temperature, Settings.temperatureUnit)
+        quantity: Units.Temperature
+        current: Settings.temperatureUnit
+        onPicked: function (id) { Settings.temperatureUnit = id }
     }
 
-    PrefRow {
+    UnitRow {
         title: qsTr("Wind")
-        control: Text {
-            text: Units.bareSymbol(Units.Wind)
-            color: Theme.ink.muted
-            font.pixelSize: Theme.type.status
-        }
-        onActivated: Settings.windUnit = root.cycle(Units.Wind, Settings.windUnit)
+        quantity: Units.Wind
+        current: Settings.windUnit
+        onPicked: function (id) { Settings.windUnit = id }
     }
 
-    PrefRow {
+    UnitRow {
         title: qsTr("Pressure")
-        control: Text {
-            text: Units.bareSymbol(Units.Pressure)
-            color: Theme.ink.muted
-            font.pixelSize: Theme.type.status
-        }
-        onActivated: Settings.pressureUnit =
-            root.cycle(Units.Pressure, Settings.pressureUnit)
+        quantity: Units.Pressure
+        current: Settings.pressureUnit
+        onPicked: function (id) { Settings.pressureUnit = id }
     }
 
-    PrefRow {
+    UnitRow {
         title: qsTr("Precipitation")
-        control: Text {
-            text: Units.bareSymbol(Units.Precipitation)
-            color: Theme.ink.muted
-            font.pixelSize: Theme.type.status
-        }
-        onActivated: Settings.precipitationUnit =
-            root.cycle(Units.Precipitation, Settings.precipitationUnit)
+        quantity: Units.Precipitation
+        current: Settings.precipitationUnit
+        onPicked: function (id) { Settings.precipitationUnit = id }
     }
 
-    PrefRow {
+    UnitRow {
         title: qsTr("Visibility")
-        control: Text {
-            text: Units.bareSymbol(Units.Visibility)
-            color: Theme.ink.muted
-            font.pixelSize: Theme.type.status
-        }
-        onActivated: Settings.visibilityUnit =
-            root.cycle(Units.Visibility, Settings.visibilityUnit)
+        quantity: Units.Visibility
+        current: Settings.visibilityUnit
+        onPicked: function (id) { Settings.visibilityUnit = id }
     }
 }

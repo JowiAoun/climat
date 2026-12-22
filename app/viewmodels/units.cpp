@@ -269,9 +269,9 @@ QVariantList Units::systemChoices() const
     };
 
     return {
-        entry(QStringLiteral("metric"), QStringLiteral("°C"),
+        entry(QStringLiteral("metric"), tr("Metric"),
               tr("Celsius, km/h, hPa, kilometres and millimetres.")),
-        entry(QStringLiteral("imperial"), QStringLiteral("°F"),
+        entry(QStringLiteral("imperial"), tr("Imperial"),
               tr("Fahrenheit, mph, inHg, miles and inches.")),
     };
 }
