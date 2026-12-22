@@ -1,3 +1,8 @@
+<!--
+SPDX-FileCopyrightText: 2026 Jowi Aoun
+SPDX-License-Identifier: CC-BY-SA-4.0
+-->
+
 # MCP server
 
 `climat-mcp` lets an AI assistant answer weather questions with Climat's data. It speaks the
