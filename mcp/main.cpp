@@ -45,8 +45,10 @@
 #include <QCommandLineOption>
 #include <QCommandLineParser>
 #include <QCoreApplication>
+#include <QRandomGenerator>
 #include <QSettings>
 
+#include <chrono>
 #include <cstdio>
 #include <memory>
 #include <thread>
@@ -111,6 +113,14 @@ mcp::Sources liveSources(Engine &engine)
     Clock *clock = engine.clock.get();
     engine.http  = std::make_unique<HttpClient>(clock);
     engine.http->setValidatorStore(engine.cache.get());
+    // A call is abandoned after a while, so there has to be time left in it to
+    // fall back on the cache or on MET Norway. The app's half minute of retries
+    // leaves none.
+    BackoffPolicy oneRetry;
+    oneRetry.base       = std::chrono::milliseconds(300);
+    oneRetry.maxRetries = 1;
+    engine.http->setBackoffPolicy(oneRetry, QRandomGenerator::global()->generate());
+    engine.http->setTransferTimeout(std::chrono::seconds(6));
     HttpClient *http = engine.http.get();
 
     const auto cached = [&engine](auto *provider) {

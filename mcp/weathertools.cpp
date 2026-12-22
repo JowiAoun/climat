@@ -397,7 +397,7 @@ QJsonObject dayOf(const DailyPoint &day, const units::Preset &chosen, const QTim
     Readings out(chosen);
     out.text("date", day.date.toString(Qt::ISODate));
     out.text("weekday", QLocale::c().dayName(day.date.dayOfWeek()));
-    out.text("condition", sky(day.weatherCode, true));
+    out.text("condition", sky(day.weatherCode, !day.sunNeverRises()));
     out.put("high", day.temperatureMax, Q::Temperature);
     out.put("low", day.temperatureMin, Q::Temperature);
     out.put("precipitationChancePercent", day.precipitationProbabilityMax, Q::Percentage);
@@ -407,8 +407,15 @@ QJsonObject dayOf(const DailyPoint &day, const units::Preset &chosen, const QTim
     out.wind(day.windSpeedMax, day.windGustMax, day.windDirectionDominant);
     if (day.uvIndexMax.has_value())
         out.number("uvIndexMax", *day.uvIndexMax, 1);
-    out.time("sunrise", day.sunrise, zone);
-    out.time("sunset", day.sunset, zone);
+    // Midnight is what the provider sends on a day with no sunrise in it.
+    if (day.sunNeverRises()) {
+        out.text("sun", QStringLiteral("does not rise"));
+    } else if (day.sunNeverSets()) {
+        out.text("sun", QStringLiteral("does not set"));
+    } else {
+        out.time("sunrise", day.sunrise, zone);
+        out.time("sunset", day.sunset, zone);
+    }
     return out.object();
 }
 
@@ -439,7 +446,7 @@ ForecastRequest requestFor(const Place &place, int days)
     ForecastRequest request;
     request.coord    = place.coordinate;
     request.days     = days;
-    request.timeZone = QTimeZone(place.timezone.toUtf8());
+    request.timeZone = place.zone();
     return request;
 }
 
@@ -618,7 +625,7 @@ void WeatherTools::searchPlaces(const QJsonObject &arguments, const Reply &reply
     const auto answer = [reply](const QList<Place> &places) {
         QJsonArray out;
         for (const Place &place : places)
-            out.append(placeOf(place, QTimeZone(place.timezone.toUtf8())));
+            out.append(placeOf(place, place.zone()));
         ToolResult result;
         result.data = {
             { QStringLiteral("places"), out },
@@ -666,7 +673,7 @@ void WeatherTools::savedPlaces(const Reply &reply)
 
     QJsonArray out;
     for (const Place &place : std::as_const(places)) {
-        QJsonObject one = placeOf(place, QTimeZone(place.timezone.toUtf8()));
+        QJsonObject one = placeOf(place, place.zone());
         one.insert(QStringLiteral("home"), place.isHome);
         one.insert(QStringLiteral("open"), place.id == open);
         out.append(one);
@@ -899,7 +906,7 @@ void WeatherTools::alerts(const Place &place, const Reply &reply)
                 return;
             }
 
-            QTimeZone zone(place.timezone.toUtf8());
+            QTimeZone zone = place.zone();
             if (!zone.isValid())
                 zone = QTimeZone::utc();
             const QDateTime now = m_sources.clock->now();
