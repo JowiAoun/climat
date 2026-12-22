@@ -24,15 +24,19 @@ struct Box {
 // *asking*, not whether it has data - the service answers that, with a 404, and
 // a box tight enough to be a coastline would be a box that has to be maintained.
 //
-// The United States gets three: the contiguous states, Alaska, and a Pacific
-// box wide enough for Hawaii and the territories. One box containing all three
-// would contain most of the Pacific and half of Canada.
+// The United States gets several, because one box around all of it would hold
+// most of the Pacific and half of Canada. The Aleutians cross the antimeridian
+// and take two.
 const QList<Box> &boxesFor(Region region)
 {
     static const QList<Box> unitedStates = {
         { 24.0, 50.0, -125.0, -66.0 },     // contiguous
-        { 51.0, 72.0, -170.0, -129.0 },    // Alaska
-        { 13.0, 29.0, -179.0, -144.0 },    // Hawaii and the Pacific territories
+        { 51.0, 72.0, -180.0, -129.0 },    // Alaska
+        { 51.0, 54.0, 172.0, 180.0 },      // the western Aleutians
+        { 13.0, 29.0, -179.0, -144.0 },    // Hawaii
+        { 17.0, 19.0, -68.0, -64.0 },      // Puerto Rico and the US Virgin Islands
+        { 13.0, 21.0, 144.0, 147.0 },      // Guam and the Northern Marianas
+        { -15.0, -10.0, -172.0, -168.0 },  // American Samoa
     };
     static const QList<Box> canada = { { 41.0, 84.0, -142.0, -52.0 } };
 
