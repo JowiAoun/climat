@@ -47,7 +47,12 @@ void handler(QtMsgType type, const QMessageLogContext &context, const QString &m
         return;
     }
 
-    if (isInteresting(type)) {
+    // Qt says this on Windows in every process, about its own lib/fonts folder
+    // and before the offscreen platform finds the system's fonts. It lands on
+    // whichever test runs first and says nothing about a binding.
+    const bool fontFolder = message.startsWith(QLatin1String("QFontDatabase: Cannot find font directory"));
+
+    if (isInteresting(type) && !fontFolder) {
         QMutexLocker locker(&g_mutex);
         const QString where = context.file != nullptr
             ? QStringLiteral("%1:%2: ").arg(QString::fromUtf8(context.file)).arg(context.line)
