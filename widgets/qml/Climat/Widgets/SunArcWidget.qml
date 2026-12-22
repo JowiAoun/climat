@@ -38,19 +38,37 @@ WidgetSurface {
     readonly property var sunrise: Wire.arr(root.daily.sunrise)[0]
     readonly property var sunset: Wire.arr(root.daily.sunset)[0]
 
+    // Above the polar circles the day has neither, for weeks at a time.
+    readonly property bool crosses: Wire.has(root.sunrise) && Wire.has(root.sunset)
+
+    Text {
+        anchors.fill: parent
+        visible: !root.crosses
+        text: qsTr("No sunrise or sunset today")
+        color: Theme.ink.muted
+        font.pixelSize: Theme.type.label
+        wrapMode: Text.WordWrap
+        verticalAlignment: Text.AlignVCenter
+    }
+
     SkyArc {
+        visible: root.crosses
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.verticalCenter: parent.verticalCenter
 
         // 62 px is what SkyArc puts below its arc: the span line, the gap, and
         // the two figures. Anything left over becomes the radius.
-        width: Math.min(parent.width, Math.max(48, parent.height - 62) * 2 + 20)
+        width: Math.min(parent.width, Math.max(24, parent.height - 64) * 2 + 20)
 
         tint: Theme.glyph.sunWarm
 
         riseMin: Wx.minutesFromMidnight(root.sunrise)
         setMin: Wx.minutesFromMidnight(root.sunset)
-        nowMin: Wx.nowMinutesInZoneOf(root.sunrise)
+        // Read the minute tick, or this is worked out once and the sun stays put.
+        nowMin: {
+            root.feed.ageMinutes
+            return Wx.nowMinutesInZoneOf(root.sunrise)
+        }
 
         riseLabel: Wx.clockLabel(root.sunrise)
         riseSuffix: Wx.clockSuffix(root.sunrise)

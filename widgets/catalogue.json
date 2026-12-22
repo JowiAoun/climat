@@ -44,13 +44,13 @@
                 "hourly.temperature",
                 "hourly.precipitation",
                 "hourly.weatherCode",
-                "current.isDay"
+                "hourly.isDay"
             ]
         },
         {
             "id": "precipitation-6h",
-            "title": "Rain, next six hours",
-            "summary": "How much, and how likely, in the near term.",
+            "title": "Next six hours",
+            "summary": "How much rain or snow to expect, and how likely.",
             "size": [240, 140],
             "minSize": [190, 110],
             "hours": 6,
@@ -58,7 +58,8 @@
             "fields": [
                 "place",
                 "hourly.precipitation",
-                "hourly.precipitationProbability"
+                "hourly.precipitationProbability",
+                "hourly.weatherCode"
             ]
         },
         {
@@ -108,8 +109,8 @@
             "id": "sun-arc",
             "title": "Sun",
             "summary": "Where the sun is between rising and setting.",
-            "size": [260, 140],
-            "minSize": [200, 110],
+            "size": [260, 160],
+            "minSize": [200, 130],
             "hours": 0,
             "days": 1,
             "fields": [

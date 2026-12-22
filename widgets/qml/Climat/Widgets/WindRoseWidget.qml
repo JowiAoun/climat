@@ -31,6 +31,8 @@ WidgetSurface {
     widgetId: "wind-rose"
 
     readonly property var current: Wire.obj(Wire.at(root.snap, "current"))
+    // Under a kilometre an hour there is no direction worth pointing in.
+    readonly property bool calm: Wire.num(root.current.windSpeed) < 1
     readonly property real bearing: Wire.num(root.current.windDirection)
 
     Item {
@@ -72,7 +74,7 @@ WidgetSurface {
             anchors.centerIn: parent
             width: dial.radius * 2
             height: dial.radius * 2
-            visible: Wire.has(root.current.windDirection)
+            visible: Wire.has(root.current.windDirection) && !root.calm
             transform: Rotation {
                 origin.x: dial.radius
                 origin.y: dial.radius
@@ -87,20 +89,11 @@ WidgetSurface {
                 PathLine { x: dial.radius * 0.72; y: dial.radius * 0.5 }
                 PathLine { x: dial.radius * 1.28; y: dial.radius * 0.5 }
             }
-
-            ShapePath {
-                strokeWidth: 2
-                strokeColor: Theme.accent.fill
-                fillColor: "transparent"
-                startX: dial.radius
-                startY: dial.radius * 0.42
-                PathLine { x: dial.radius; y: dial.radius * 0.95 }
-            }
         }
 
         Text {
             anchors.centerIn: parent
-            text: Wx.compass(root.current.windDirection)
+            text: root.calm ? "" : Wx.compass(root.current.windDirection)
             color: Theme.ink.primary
             font.pixelSize: Math.max(11, Math.round(dial.width * 0.2))
             font.bold: true

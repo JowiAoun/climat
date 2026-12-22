@@ -90,7 +90,17 @@ Rectangle {
     readonly property bool ready: feed.hasData && DaemonLink.incompatibility === ""
 
     readonly property bool stale: feed.hasData
-                                  && (feed.state !== "live" || !DaemonLink.available)
+                                  && (feed.state !== "live" || !DaemonLink.available
+                                      || feed.ageMinutes >= 90)
+
+    readonly property string age: {
+        if (!root.stale)
+            return ""
+        if (DaemonLink.source === "file")
+            return qsTr("recorded")
+        var ago = Wx.ago(feed.ageMinutes)
+        return ago === "" ? qsTr("no reading") : ago
+    }
 
     // The one line this tile shows instead of a body, or "" when it has one to
     // show. Both states that replace a body come through here, in the order the
@@ -192,10 +202,14 @@ Rectangle {
             anchors.left: titleText.right
             anchors.leftMargin: 8
             horizontalAlignment: Text.AlignRight
-            elide: Text.ElideRight
+            elide: root.age === "" ? Text.ElideRight : Text.ElideLeft
             textFormat: Text.PlainText
-            text: Wire.obj(Wire.at(root.snap, "place")).name !== undefined
-                  ? Wire.obj(Wire.at(root.snap, "place")).name : ""
+            // The place, and how old the reading is once that matters. Up here
+            // and not over the content, where it covered the last hour of the
+            // strips. When there is not room for both, the name gives way.
+            text: [Wire.obj(Wire.at(root.snap, "place")).name, root.age]
+                  .filter(function (part) { return part !== undefined && part !== "" })
+                  .join(" \u00b7 ")
             color: Theme.ink.dim
             font.pixelSize: Theme.type.label
             visible: text !== ""
@@ -280,42 +294,5 @@ Rectangle {
         font.pixelSize: Theme.type.label
         wrapMode: Text.WordWrap
         verticalAlignment: Text.AlignVCenter
-    }
-
-    // ---- state 3: stale ----------------------------------------------------
-    //
-    // Bottom-right, over the body rather than beside it, so that appearing and
-    // disappearing never changes the tile's height. It is dim on purpose: this
-    // is a caveat on the number above it, not a second reading.
-
-    // A scrim under it, because on a twelve-column hourly strip the bottom-right
-    // corner already has a temperature in it. Without one the two texts overlap
-    // and the tile reads as broken at exactly the moment it is trying to say
-    // something careful about its data.
-    Rectangle {
-        anchors.fill: age
-        anchors.margins: -3
-        radius: 3
-        color: Theme.overlay.readout
-        visible: age.visible
-    }
-
-    Text {
-        id: age
-        anchors.right: body.right
-        anchors.bottom: body.bottom
-        visible: root.stale && text !== ""
-        // `feed.ageMinutes` is re-notified once a minute by the one timer
-        // DaemonLink owns, so this binding re-evaluates on its own. That is
-        // what makes a tile whose daemon died keep counting up rather than
-        // freezing on whatever number it was showing when the bus went quiet.
-        text: {
-            if (DaemonLink.source === "file")
-                return qsTr("recorded")
-            var age = Wx.ago(feed.ageMinutes)
-            return age === "" ? qsTr("no reading") : age
-        }
-        color: Theme.ink.dim
-        font.pixelSize: Theme.type.axis
     }
 }

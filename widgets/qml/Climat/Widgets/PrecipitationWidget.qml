@@ -35,6 +35,7 @@ WidgetSurface {
     readonly property var hourly: Wire.obj(Wire.at(root.snap, "hourly"))
     readonly property var times: Wire.arr(root.hourly.time)
     readonly property var amounts: Wire.arr(root.hourly.precipitation)
+    readonly property var codes: Wire.arr(root.hourly.weatherCode)
     readonly property var chances: Wire.arr(root.hourly.precipitationProbability)
 
     readonly property real axisMax: {
@@ -61,10 +62,12 @@ WidgetSurface {
         id: headline
         anchors.left: parent.left
         anchors.top: parent.top
-        // "- expected" is a sentence with a hole in it. When there is no figure
-        // at all the tile says so in words instead.
+        width: parent.width
+        fontSizeMode: Text.HorizontalFit
+        minimumPixelSize: 11
         text: isNaN(root.total)
-              ? qsTr("No rain figure")
+              ? qsTr("No figure")
+              : root.total < 0.05 ? qsTr("Dry for six hours")
               : qsTr("%1 expected").arg(Units.format(Units.Precipitation, root.total))
         color: Theme.ink.primary
         font.pixelSize: Math.max(14, Math.round(root.height * 0.17))
@@ -104,7 +107,9 @@ WidgetSurface {
                     visible: Wire.has(root.amounts[hour.index])
                     height: Math.max(2, (hour.height - chanceLabel.height - clock.height - 8)
                                         * Math.min(1, hour.millimetres / root.axisMax))
-                    color: Theme.precip.wash.rain
+                    color: Theme.precip.wash[Wx.precipType(root.codes[hour.index])] !== undefined
+                           ? Theme.precip.wash[Wx.precipType(root.codes[hour.index])]
+                           : Theme.precip.wash.rain
                     opacity: hour.millimetres > 0 ? 0.95 : 0.3
                 }
 

@@ -42,6 +42,7 @@ constexpr int kUnderstoodSchema = 1;
 // for that and short enough that a daemon which registered its name and then
 // wedged does not hold the first paint of the desktop for the default 25.
 constexpr int kCallTimeoutMs = 3000;
+constexpr int kRestartDelayMs = 10000;
 
 constexpr auto kSignature = "ss";
 
@@ -330,10 +331,13 @@ void DaemonLink::onServiceUnregistered(const QString &)
     // Every token belonged to a daemon that no longer exists. Retire the match
     // rules so a *different* daemon reusing the same token strings cannot
     // deliver somebody else's place to a tile.
+    //
+    // Not available first, so that dropping them does not send Unsubscribe to a
+    // name with nobody behind it: the bus would start a new daemon to hear it.
+    m_available = false;
     for (WidgetFeed *feed : std::as_const(m_feeds))
         dropSubscription(feed);
 
-    m_available = false;
     m_schemaVersion = 0;
     m_incompatibility.clear();
     Q_EMIT availableChanged();
@@ -346,6 +350,13 @@ void DaemonLink::onServiceUnregistered(const QString &)
     // tile that never got its first snapshot - a desktop where the daemon died
     // during the handshake has both kinds on it at once.
     setReason(notRunningText());
+
+    // It may have crashed, or been upgraded. One more try after a pause, so that
+    // a daemon which dies every time it starts is not restarted without rest.
+    QTimer::singleShot(kRestartDelayMs, this, [this]() {
+        if (!m_available)
+            startDaemon();
+    });
 }
 
 // ---- handshake --------------------------------------------------------------
@@ -586,9 +597,11 @@ void DaemonLink::dropSubscription(WidgetFeed *feed)
                    QStringList{ token }, QString::fromLatin1(kSignature), this,
                    SLOT(onSnapshotChanged(QString, QString)));
 
-    // Best effort, and deliberately not checked: if the daemon has gone away
-    // there is nobody to tell, and if it has not it drops the subscription on
-    // the next publish anyway.
+    if (!m_available)
+        return;
+
+    // Best effort, and deliberately not checked. The daemon forgets a client
+    // that leaves the bus on its own.
     QDBusInterface daemon(QStringLiteral(CLIMAT_DAEMON_SERVICE), QStringLiteral(CLIMAT_DAEMON_PATH),
                           QStringLiteral(CLIMAT_DAEMON_INTERFACE), bus);
     daemon.setTimeout(kCallTimeoutMs);

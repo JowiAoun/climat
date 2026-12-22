@@ -39,6 +39,7 @@ WidgetSurface {
     widgetId: "alerts"
 
     readonly property var alerts: Wire.arr(Wire.at(root.snap, "alerts"))
+    readonly property bool covered: Wire.at(root.snap, "alertsCovered") !== false
     readonly property bool known: Wire.at(root.snap, "alertsKnown") === true
     // `worst` and not `top`: QQuickItem already declares a FINAL anchor-line
     // property called `top`, and shadowing it is a hard load failure - "Cannot
@@ -132,7 +133,8 @@ WidgetSurface {
         anchors.fill: parent
         visible: root.alerts.length === 0
         verticalAlignment: Text.AlignVCenter
-        text: root.known ? qsTr("No warnings in force") : qsTr("Warnings unavailable")
+        text: !root.covered ? qsTr("No warning service covers this place")
+            : root.known ? qsTr("No warnings in force") : qsTr("Warnings unavailable")
         color: root.known ? Theme.ink.muted : Theme.ink.dim
         font.pixelSize: Theme.type.label
         wrapMode: Text.WordWrap

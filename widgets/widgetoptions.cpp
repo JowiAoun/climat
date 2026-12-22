@@ -212,17 +212,20 @@ void WidgetOptions::parseCommandLine(QCoreApplication &app)
         if (trimmed.isEmpty())
             continue;
         if (!known.contains(trimmed)) {
-            // Loud, and with the list, because the alternative is a desktop
-            // quietly one tile short of what somebody configured.
+            // Loud, and with the list, and the other tiles still go up. The
+            // GNOME extension and the app update on different days, so an id
+            // one of them has never heard of is ordinary.
             std::fprintf(stderr,
                          "climat-widget: there is no widget called \"%s\".\n"
                          "              Known: %s\n",
                          qPrintable(trimmed), qPrintable(known.join(QStringLiteral(", "))));
-            std::exit(2);
+            continue;
         }
         if (!self->m_ids.contains(trimmed))
             self->m_ids.append(trimmed);
     }
+    if (self->m_ids.isEmpty())
+        std::exit(2);
 
     self->m_place = parser.value(placeOption);
 

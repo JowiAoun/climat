@@ -30,6 +30,7 @@ WidgetSurface {
     readonly property var temperatures: Wire.arr(root.hourly.temperature)
     readonly property var rain: Wire.arr(root.hourly.precipitation)
     readonly property var codes: Wire.arr(root.hourly.weatherCode)
+    readonly property var daylight: Wire.arr(root.hourly.isDay)
 
     // The rain axis is the tile's own, not the app's. A widget showing 0-10 mm
     // would draw an ordinary shower as a hairline; showing the largest hour in
@@ -86,15 +87,16 @@ WidgetSurface {
                     anchors.topMargin: 3
                     glyphSize: Math.min(hour.width * 0.8, 20)
                     kind: Wx.glyphKind(root.codes[hour.index],
-                                       Wire.at(root.snap, "current.isDay"))
+                                       root.daylight[hour.index])
                     ground: Theme.isLight ? "pale" : "card"
                 }
 
                 Text {
                     id: reading
                     anchors.horizontalCenter: parent.horizontalCenter
-                    anchors.bottom: bar.top
-                    anchors.bottomMargin: 4
+                    // One line for all twelve. Standing on the bars, a wet hour
+                    // pushed its reading up into the one beside it.
+                    y: strip.height * 0.76 - height - 4
                     text: Units.format(Units.Temperature, hour.value)
                     color: Theme.ink.primary
                     font.pixelSize: Theme.type.label

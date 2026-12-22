@@ -99,7 +99,7 @@ function at(root, path) {
 
 // The en dash Units::formatDisplay already answers for a NaN, so a tile that
 // mixes a unit-bearing reading with a bare one shows one dash and not two.
-var DASH = "-"
+var DASH = "\u2014"
 
 // The one place a reading becomes text. An absent value is a dash and not
 // an empty string, because a blank space where a number goes reads as a layout
@@ -111,16 +111,6 @@ function text(v, decimals, suffix) {
         return DASH
     var body = n.toFixed(decimals === undefined ? 0 : decimals)
     return suffix === undefined ? body : body + suffix
-}
-
-// A temperature, in whatever unit the reader chose. `convert` is
-// Units.convert bound by the caller, because this library may not import a
-// singleton.
-function degrees(v, convert) {
-    var n = num(v)
-    if (isNaN(n))
-        return DASH
-    return Math.round(convert(n)) + "°"
 }
 
 // ---- series -----------------------------------------------------------------
