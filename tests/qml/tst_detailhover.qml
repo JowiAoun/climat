@@ -112,7 +112,7 @@ TestCase {
         // Past the reveal, which is a one-shot on a timer and would otherwise be
         // the thing moving between two grabs.
         tryVerify(function() { return card.reveal === 1 }, 3000)
-        wait(Theme.motion.reveal + 120)
+        wait(50)
         return card
     }
 
