@@ -211,6 +211,15 @@ void TestOpenMeteoAdapter::snowfallStaysInCentimetresBesidePrecipitationInMillim
     // units for the same weather, and a mapping that treated them as one would
     // have made them equal.
     QVERIFY(*snowy.snowfall != *snowy.precipitation);
+
+    // And the day carries the sum of its hours, in centimetres too.
+    double fallen = 0.0;
+    for (const HourlyPoint &hour : forecast.hourly) {
+        if (hour.time.toTimeZone(forecast.timeZone).date() == forecast.daily.at(0).date)
+            fallen += hour.snowfall.value_or(0.0);
+    }
+    QVERIFY(fallen > 0.0);
+    QCOMPARE(forecast.daily.at(0).snowfallSum.value_or(-1.0), fallen);
 }
 
 // ---------------------------------------------------------------------------

@@ -151,6 +151,21 @@ ConditionKind     conditionFor(int wmoCode, bool isDay);
 // a clear sky.
 [[nodiscard]] std::optional<int> mostSignificantCode(const QList<int> &codes);
 
+// One hour of a day: what it was called and how much fell in it, in millimetres.
+struct CodedHour {
+    int    code   = 0;
+    double amount = 0.0;
+};
+
+// A whole day, where the amounts are known.
+//
+// The largest code alone draws a day of rain as snow when one flake fell before
+// dawn: snow is 71 and rain is 61, so 14 degrees and 20 mm of rain came out as a
+// snow cloud. Between kinds of precipitation the one that brings the most water
+// wins. A thunderstorm, hail and freezing rain keep their place whatever they
+// weigh, because an hour of any of them is what the day is remembered for.
+[[nodiscard]] std::optional<int> codeForDay(const QList<CodedHour> &hours);
+
 // A short span that one label names, where `codes` is in time order and
 // `codes.first()` is the labelled hour.
 //

@@ -6,6 +6,8 @@
 #include <QCoreApplication>
 
 #include <algorithm>
+#include <map>
+#include <utility>
 
 namespace climat {
 namespace {
@@ -100,6 +102,45 @@ std::optional<int> mostSignificantCode(const QList<int> &codes)
     if (codes.isEmpty())
         return std::nullopt;
     return *std::max_element(codes.cbegin(), codes.cend());
+}
+
+std::optional<int> codeForDay(const QList<CodedHour> &hours)
+{
+    // Drizzle and rain are one kind here, or a wet day would be split against
+    // itself and lose to a little snow.
+    const auto kindOf = [](int code) {
+        const PrecipitationType type = precipitationTypeFor(code);
+        return type == PrecipitationType::Drizzle ? PrecipitationType::Rain : type;
+    };
+
+    QList<int> codes;
+    for (const CodedHour &hour : hours)
+        codes.append(hour.code);
+    const std::optional<int> largest = mostSignificantCode(codes);
+    if (!largest)
+        return largest;
+
+    const PrecipitationType top = kindOf(*largest);
+    if (top != PrecipitationType::Rain && top != PrecipitationType::Snow
+        && top != PrecipitationType::Sleet)
+        return largest;
+
+    std::map<PrecipitationType, double> fallen;
+    for (const CodedHour &hour : hours)
+        fallen[kindOf(hour.code)] += hour.amount;
+
+    PrecipitationType wettest = top;
+    for (const auto &[kind, amount] : fallen) {
+        if (kind != PrecipitationType::None && amount > fallen[wettest])
+            wettest = kind;
+    }
+
+    QList<int> ofThatKind;
+    for (const int code : std::as_const(codes)) {
+        if (kindOf(code) == wettest)
+            ofThatKind.append(code);
+    }
+    return mostSignificantCode(ofThatKind);
 }
 
 std::optional<int> codeForLabelledSpan(const QList<int> &codes)

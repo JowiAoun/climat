@@ -248,6 +248,18 @@ void TestWeatherCode::theWholeDayRuleRanksAShowerAboveHeavySnowAndThatIsKnown()
     // Asserting it means the day somebody hand-ranks the table they have to
     // come here and delete this on purpose.
     QCOMPARE(mostSignificantCode({ 75, 82 }), std::optional<int>(82));
+
+    // With the amounts known, the kind that brought the most water names the day.
+    using Hours = QList<CodedHour>;
+    QCOMPARE(codeForDay(Hours{ { 71, 0.1 }, { 61, 4.0 }, { 63, 9.0 }, { 3, 0.0 } }),
+             std::optional<int>(63));
+    QCOMPARE(codeForDay(Hours{ { 75, 6.0 }, { 80, 0.4 } }), std::optional<int>(75));
+    // Drizzle counts towards the rain it came with.
+    QCOMPARE(codeForDay(Hours{ { 53, 1.0 }, { 61, 1.0 }, { 71, 1.5 } }), std::optional<int>(61));
+    // One hour of thunder is still a day with a thunderstorm in it.
+    QCOMPARE(codeForDay(Hours{ { 95, 0.2 }, { 63, 20.0 } }), std::optional<int>(95));
+    QCOMPARE(codeForDay(Hours{ { 1, 0.0 }, { 3, 0.0 } }), std::optional<int>(3));
+    QVERIFY(!codeForDay({}).has_value());
 }
 
 void TestWeatherCode::aLabelledSpanShowsTheHourItNames()

@@ -192,6 +192,11 @@ struct DailyPoint {
     Reading daylightSeconds;
     Reading sunshineSeconds;
 
+    // The two days with no sunrise in them, whatever the pair above holds. False
+    // where the provider has no sun product.
+    [[nodiscard]] bool sunNeverRises() const { return daylightSeconds && *daylightSeconds <= 0; }
+    [[nodiscard]] bool sunNeverSets() const { return daylightSeconds && *daylightSeconds >= 86400; }
+
     // ---- the moon ------------------------------------------------------------
     //
     // Invalid where the event does not happen, which is ordinary rather than

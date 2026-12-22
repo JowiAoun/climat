@@ -4,13 +4,18 @@
 #include "openmeteoadapter.h"
 
 #include "libclimat/domain/timeaxis.h"
+#include "libclimat/domain/weathercode.h"
 #include "libclimat/providers/openmeteo/openmeteovariables.h"
 
+#include <QHash>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QJsonParseError>
 #include <QJsonValue>
+
+#include <algorithm>
+#include <utility>
 
 namespace climat {
 namespace openmeteo {
@@ -396,6 +401,19 @@ Result<Forecast> adaptForecast(const QByteArray &body, const QString &providerId
         const QJsonArray moonrise    = daily.value(QLatin1String("moonrise")).toArray();
         const QJsonArray moonset     = daily.value(QLatin1String("moonset")).toArray();
 
+        // The hours of each date, for the day's one picture. The daily code is
+        // the largest of the 24 and does not know how much fell under each.
+        // The day's snow is added up here too, rather than asked for twice.
+        QHash<QDate, QList<CodedHour>> hoursOf;
+        QHash<QDate, Reading>          snowOf;
+        for (const HourlyPoint &hour : std::as_const(forecast.hourly)) {
+            const QDate date = hour.time.toTimeZone(forecast.timeZone).date();
+            if (hour.weatherCode)
+                hoursOf[date].append({ *hour.weatherCode, hour.precipitation.value_or(0.0) });
+            if (hour.snowfall)
+                snowOf[date] = snowOf.value(date).value_or(0.0) + *hour.snowfall;
+        }
+
         forecast.daily.reserve(dailyTime.size());
 
         for (int i = 0; i < dailyTime.size(); ++i) {
@@ -413,6 +431,7 @@ Result<Forecast> adaptForecast(const QByteArray &body, const QString &providerId
             day.apparentTemperatureMin = readNumber(aMin, i);
 
             day.precipitationSum            = readNumber(pSum, i);
+            day.snowfallSum                 = snowOf.value(day.date);         // cm
             day.precipitationProbabilityMax = readNumber(pProbMax, i);
             day.precipitationHours          = readNumber(pHours, i);
 
@@ -422,6 +441,14 @@ Result<Forecast> adaptForecast(const QByteArray &body, const QString &providerId
             day.uvIndexMax            = readNumber(uvMax, i);
 
             day.weatherCode = readCode(dCode, i);
+            // Only where the hours reach as high as the provider's own answer.
+            // A day the hours cover in part keeps the code it was sent.
+            const QList<CodedHour> hours = hoursOf.value(day.date);
+            const bool covered = std::any_of(hours.cbegin(), hours.cend(), [&](const CodedHour &h) {
+                return day.weatherCode && h.code == *day.weatherCode;
+            });
+            if (covered)
+                day.weatherCode = codeForDay(hours);
 
             day.sunrise = readInstant(sunrise, i, offsetSeconds);
             day.sunset  = readInstant(sunset, i, offsetSeconds);

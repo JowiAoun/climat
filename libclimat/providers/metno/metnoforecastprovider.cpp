@@ -125,15 +125,6 @@ Period readPeriod(const QJsonObject &data, const QString &name, int hours)
     return period;
 }
 
-// The daily rollup's weather code. The rule lives in
-// libclimat/domain/weathercode.h beside the one the chart's header band folds a
-// two-hour column with, so that the two answers to "several codes, one picture"
-// are written down together and the difference between them is arguable.
-WeatherCode mostSignificant(const QList<int> &codes)
-{
-    return mostSignificantCode(codes);
-}
-
 // max/min over the Readings that are present. Absent when none are, which is
 // the difference between "the high was 0 °C" and "there was no high".
 Reading maximum(const QList<double> &values)
@@ -284,6 +275,8 @@ QFuture<Result<Forecast>> MetNoForecastProvider::fetchForecast(const ForecastReq
         return QtFuture::makeReadyValueFuture(Result<Forecast>(error));
     }
 
+    // "Not modified" is only an answer to somebody who still has the body.
+    http.conditional = http.conditional && cached.present;
     QFuture<Result<HttpResponse>> transfer = m_http->send(http);
 
     return transfer.then(
@@ -451,6 +444,11 @@ Result<Forecast> MetNoForecastProvider::parse(const QByteArray &body, const QTim
         if (!period.isValid())
             continue;
 
+        // Daylight belongs to the hour the period starts in. Only the amount and
+        // the code are carried to its end.
+        if (const auto start = indexByTime.constFind(time); start != indexByTime.cend())
+            forecast.hourly[*start].isDay = period.isDay;
+
         const QDateTime endsAt = time.addSecs(qint64(period.hours) * 3600);
         const auto      target = indexByTime.constFind(endsAt);
 
@@ -463,7 +461,6 @@ Result<Forecast> MetNoForecastProvider::parse(const QByteArray &body, const QTim
         HourlyPoint &point = forecast.hourly[*target];
         point.precipitation = period.precipitation;
         point.weatherCode   = period.weatherCode;
-        point.isDay         = period.isDay;
     }
 
     // ---- current ----------------------------------------------------------
@@ -500,7 +497,7 @@ Result<Forecast> MetNoForecastProvider::parse(const QByteArray &body, const QTim
     struct DayAccumulator {
         QList<double> temperatures;
         QList<double> windSpeeds;
-        QList<int>    weatherCodes;
+        QList<CodedHour> hours;
         Reading       precipitation;
     };
     QMap<QDate, DayAccumulator> days;
@@ -514,7 +511,7 @@ Result<Forecast> MetNoForecastProvider::parse(const QByteArray &body, const QTim
         if (point.windSpeed.has_value())
             day.windSpeeds.append(*point.windSpeed);
         if (point.weatherCode.has_value())
-            day.weatherCodes.append(*point.weatherCode);
+            day.hours.append({ *point.weatherCode, point.precipitation.value_or(0.0) });
         if (point.precipitation.has_value())
             day.precipitation = day.precipitation.value_or(0.0) + *point.precipitation;
     }
@@ -527,7 +524,7 @@ Result<Forecast> MetNoForecastProvider::parse(const QByteArray &body, const QTim
         daily.temperatureMin   = minimum(it->temperatures);
         daily.precipitationSum = it->precipitation;
         daily.windSpeedMax     = maximum(it->windSpeeds);
-        daily.weatherCode      = mostSignificant(it->weatherCodes);
+        daily.weatherCode      = codeForDay(it->hours);
 
         // sunrise and sunset stay invalid. Locationforecast has no sun product,
         // and Capability::SunTimes is not advertised, so a UI hides the arc

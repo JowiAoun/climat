@@ -237,7 +237,7 @@ void ForecastData::setSnapshot(const Forecast &forecast, const AirQuality &airQu
     if (forecast.timeZone.isValid())
         m_zone = forecast.timeZone;
     else if (!place.timezone.isEmpty())
-        m_zone = QTimeZone(place.timezone.toUtf8());
+        m_zone = place.zone();
     else
         m_zone = QTimeZone::UTC;
 
@@ -569,9 +569,9 @@ void ForecastData::buildDays(const QDateTime &now)
         // DayStrip has drawn since the prototype.
         const int code = day.weatherCode ? *day.weatherCode : -1;
         entry[QStringLiteral("icon")] =
-            code < 0 ? QString() : conditionKindName(climat::conditionFor(code, true));
+            code < 0 ? QString() : conditionKindName(climat::conditionFor(code, !day.sunNeverRises()));
         entry[QStringLiteral("nightIcon")] =
-            code < 0 ? QString() : conditionKindName(climat::conditionFor(code, false));
+            code < 0 ? QString() : conditionKindName(climat::conditionFor(code, day.sunNeverSets()));
 
         if (day.date == today)
             todayRow = int(all.size());
