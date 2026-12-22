@@ -311,12 +311,14 @@ qt_add_qml_module(climatqml
 # COPYING.LESSER beside a Windows build and an AppImage, and a phone gets only
 # what is inside the APK. Qt's LGPL asks for its text to go with every copy.
 # They land at `:/licences/LICENSE` and `:/licences/COPYING.LESSER`.
+set_source_files_properties("${CMAKE_SOURCE_DIR}/packaging/COPYING.LESSER"
+    PROPERTIES QT_RESOURCE_ALIAS COPYING.LESSER)
 qt_add_resources(climatqml "licences"
     PREFIX "/licences"
     BASE "${CMAKE_SOURCE_DIR}"
     FILES
         "${CMAKE_SOURCE_DIR}/LICENSE"
-        "${CMAKE_SOURCE_DIR}/COPYING.LESSER"
+        "${CMAKE_SOURCE_DIR}/packaging/COPYING.LESSER"
 )
 
 # PUBLIC, all three, and each for its own reason.

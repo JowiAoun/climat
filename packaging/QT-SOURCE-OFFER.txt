@@ -31,6 +31,10 @@ It applies to the builds that carry Qt with them:
     * the Android package, as the app bundle (.aab) uploaded to Google Play
       and the APK attached to the release
 
+The Flatpak carries one LGPLv3 library of its own, layer-shell-qt, unmodified.
+The same offer covers its source, and the manifest in packaging/flatpak names
+the exact archive it was built from.
+
 It does NOT apply to the builds that take Qt from the platform underneath
 them, because those do not convey Qt at all:
 
@@ -78,10 +82,12 @@ To request the source, open an issue at:
 
 or write to the address in the Maintainer field of the package.
 
-The same source is also published as a release asset alongside the binaries it
-corresponds to, which is the route we expect anybody to actually use. The offer
-above stands regardless, for the full three years, because a release asset is a
-convenience and an offer is a commitment.
+You do not have to ask. The source of the application is on the release page
+beside the binaries, and Qt publishes the source of every version at:
+
+    https://download.qt.io/archive/qt/
+
+The offer above stands either way, for the full three years.
 
 Copyright holder:  Jowi Aoun
 Project:           https://github.com/JowiAoun/climat
