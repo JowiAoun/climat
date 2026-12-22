@@ -29,8 +29,8 @@ set -euo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 root="$(cd "$here/.." && pwd)"
 
-version="3.5.8"
-sha256="a8f84a39918ec6415ce765d9b429d313ba97b8143169c172e734b9514464f5b2"
+version="3.5.10"
+sha256="809c73022dfbda5dc7c6c6908cb838d59cbbace61c02f4e6b5cbf0b3c456ca03"
 
 # 28 is QT_ANDROID_MIN_SDK_VERSION in app/CMakeLists.txt. The two have to agree:
 # a library built for a newer API than the app's floor links against symbols
