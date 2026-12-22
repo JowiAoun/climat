@@ -260,6 +260,10 @@ jobs:
         env:
           QMAKE: ${{ env.QT_ROOT_DIR }}/bin/qmake6
           EXTRA_QT_MODULES: 'quick;qml'
+          # The plugin reads the QML files to learn which modules they import.
+          # They are compiled into the binary, so without this it copies none
+          # and the app exits before it opens a window. 0.1.0 shipped that way.
+          QML_SOURCES_PATHS: app/qml:widgets/qml
         run: |
           ./tools/linuxdeploy-x86_64.AppImage \
             --appdir AppDir \
@@ -271,6 +275,22 @@ jobs:
           # with no version. 0.1.0 shipped under that name; every artefact
           # after it is named the way the others are.
           mv Climat*-x86_64.AppImage "climat-$CLIMAT_RELEASE_VERSION-x86_64.AppImage"
+
+      # In a Debian with no Qt in it, so nothing the runner has installed can
+      # stand in for something missing from the AppImage. The app exits when its
+      # window cannot be built, so still running after 15 seconds is the pass,
+      # and that is 124 from `timeout`.
+      - name: Start it on another distribution
+        run: |
+          docker run --rm -v "$PWD:/src:ro" -e APPIMAGE_EXTRACT_AND_RUN=1 debian:trixie bash -c '
+            apt-get update -qq
+            DEBIAN_FRONTEND=noninteractive apt-get install --no-install-recommends -y -qq \
+              xvfb xauth libgl1 libegl1 libopengl0 libgl1-mesa-dri libfontconfig1 \
+              libglib2.0-0t64 libcom-err2 libgpg-error0 > /dev/null
+            status=0
+            timeout 15 xvfb-run -a /src/climat-*-x86_64.AppImage --fixture toronto || status=$?
+            echo "climat ended with $status"
+            [ "$status" -eq 124 ]'
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
