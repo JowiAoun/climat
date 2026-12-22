@@ -129,7 +129,7 @@ Item {
         id: row
 
         required property string label
-        required property string region
+        required property string country
         property bool   current: false
         property bool   marked: false
 
@@ -178,7 +178,7 @@ Item {
                 elide: Text.ElideRight
                 textFormat: Text.PlainText
                 visible: text !== ""
-                text: row.region
+                text: row.country
                 color: Theme.ink.muted
                 font.pixelSize: Theme.type.label
             }
@@ -187,7 +187,7 @@ Item {
         TouchTarget {
             id: rowTarget
             area: names
-            label: row.region === "" ? row.label : row.label + ", " + row.region
+            label: row.country === "" ? row.label : row.label + ", " + row.country
             onTapped: row.chosen()
         }
     }

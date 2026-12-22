@@ -34,7 +34,7 @@ PrefGroup {
     // limitation along with the layout.
     PrefRow {
         title: qsTr("Dynamic background")
-        subtitle: qsTr("The page follows the sky over the place on screen - "
+        subtitle: qsTr("The page follows the sky over the place on screen: "
                      + "night, dawn, day and dusk. Off holds it at one palette.")
         control: PrefSwitch {
             checked: Settings.dynamicBackground
@@ -63,10 +63,10 @@ PrefGroup {
             if (Settings.appearance !== "system")
                 return ""
             if (!SystemAppearance.available)
-                return qsTr("The desktop has no colour-scheme preference to follow.")
+                return qsTr("The system has no light or dark setting to follow.")
             return SystemAppearance.colorScheme === "light"
-                   ? qsTr("Following the desktop, which is light.")
-                   : qsTr("Following the desktop, which is dark.")
+                   ? qsTr("Following the system, which is light.")
+                   : qsTr("Following the system, which is dark.")
         }
         control: PrefSegment {
             label: qsTr("Theme")
@@ -140,7 +140,9 @@ PrefGroup {
     // and moon readings, the nine body sentences and the alert banner.
     PrefRow {
         title: qsTr("Time format")
-        subtitle: qsTr("Used everywhere a time appears, including the desktop widgets.")
+        subtitle: root.handheld
+                  ? qsTr("Used everywhere a time appears.")
+                  : qsTr("Used everywhere a time appears, including the desktop widgets.")
         control: PrefSegment {
             label: qsTr("Time format")
             options: [{ id: "24h", label: qsTr("24 hour") },

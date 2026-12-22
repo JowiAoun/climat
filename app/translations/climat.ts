@@ -1488,10 +1488,6 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>The page follows the sky over the place on screen - night, dawn, day and dusk. Off holds it at one palette.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Theme</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1501,15 +1497,19 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>The desktop has no colour-scheme preference to follow.</source>
+        <source>The page follows the sky over the place on screen: night, dawn, day and dusk. Off holds it at one palette.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Following the desktop, which is light.</source>
+        <source>The system has no light or dark setting to follow.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Following the desktop, which is dark.</source>
+        <source>Following the system, which is light.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Following the system, which is dark.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -1542,6 +1542,10 @@
     </message>
     <message>
         <source>Time format</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Used everywhere a time appears.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
