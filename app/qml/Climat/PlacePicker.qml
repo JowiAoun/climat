@@ -8,12 +8,17 @@
 //   saved         the places already kept, with the home marker on one of them
 //   use my location
 //
-// Search is first and not last because a picker is opened to go somewhere new;
-// the saved list is what you already have and is one glance away underneath.
+// Search is first because a picker is opened to go somewhere new. It stays put
+// while the list under it scrolls, and so does the last row. The list is the
+// saved places until something is typed and the answers after that, never both:
+// the two together were taller than a phone and ran off the bottom of it.
+//
 // "Use my location" is last because it is the one row that can fail for reasons
-// that are nothing to do with the weather - no service, no permission, no fix -
-// and a row that sometimes answers with an error belongs where an error can be
-// read rather than at the top where it displaces the list.
+// that are nothing to do with the weather, and an error belongs where it can be
+// read.
+//
+// Up, Down and Enter work from the search field, so a place can be found and
+// opened without leaving the keyboard.
 //
 // ---- it is a sheet over the page, not a screen ------------------------------
 //
@@ -30,6 +35,8 @@
 // up under a search field the reader is about to type into is a list they
 // cannot read and a field they cannot aim at. `Theme.motion.view` because this
 // is one view arriving over another, which is the token's whole job.
+pragma ComponentBehavior: Bound
+
 import QtQuick
 import QtQuick.Shapes
 
@@ -42,6 +49,12 @@ Item {
 
     signal dismissed()
 
+    readonly property bool asking: field.text.trim().length >= 2
+    readonly property int  rowCount: asking ? Engine.search.count : Engine.places.count
+
+    // The row the arrow keys are on. The first answer, or the place on screen.
+    property int cursor: -1
+
     anchors.fill: parent
     visible: opacity > 0
     opacity: open ? 1 : 0
@@ -53,6 +66,7 @@ Item {
 
     onOpenChanged: {
         if (open) {
+            root.cursor = -1
             field.forceActiveFocus()
         } else {
             // Cleared on the way out rather than on the way in, so that
@@ -60,30 +74,133 @@ Item {
             // emptying it.
             field.text = ""
             Engine.search.query = ""
-            problem.text = ""
+            problem.reason = ""
         }
     }
+
+    function step(by) {
+        if (root.rowCount <= 0)
+            return
+        root.cursor = Math.max(0, Math.min(root.rowCount - 1, root.cursor + by))
+        var top = root.cursor * root.rowHeight
+        if (top < list.contentY)
+            list.contentY = top
+        else if (top + root.rowHeight > list.contentY + list.height)
+            list.contentY = top + root.rowHeight - list.height
+    }
+
+    function choose(row) {
+        if (root.asking)
+            Engine.chooseSearchResult(row)
+        else
+            Engine.selectPlace(row)
+        root.dismissed()
+    }
+
+    readonly property real rowHeight: 48
 
     Keys.onEscapePressed: root.dismissed()
 
     Connections {
         target: Engine
-        function onLocationFailed(reason) { problem.text = reason }
+        function onLocationFailed(reason) { problem.reason = reason }
+    }
+
+    Connections {
+        target: Engine.search
+        function onCountChanged() { root.cursor = root.asking && Engine.search.count > 0 ? 0 : -1 }
     }
 
     // ---- the scrim ---------------------------------------------------------
     Rectangle {
         anchors.fill: parent
         color: Theme.overlay.scrim
-        TapHandler { onTapped: root.dismissed() }
+        // An item and not a handler: two TapHandlers one over the other both fire,
+        // so a tap on the panel would close the sheet as well.
+        MouseArea {
+            anchors.fill: parent
+            onClicked: root.dismissed()
+            onWheel: (wheel) => wheel.accepted = true
+        }
+    }
+
+    // ---- one row, saved or found --------------------------------------------
+    component PlaceRow: Item {
+        id: row
+
+        required property string label
+        required property string region
+        property bool   current: false
+        property bool   marked: false
+
+        // What the marks at the end of the row take off the names.
+        property real endRoom: 0
+
+        signal chosen()
+
+        width: list.width
+        height: root.rowHeight
+
+        Rectangle {
+            anchors.fill: parent
+            anchors.topMargin: 1
+            anchors.bottomMargin: 1
+            radius: Theme.metric.controlRadius
+            color: rowTarget.hovered || row.marked ? Theme.surface.raised : "transparent"
+            Behavior on color {
+                ColorAnimation { duration: Theme.motion.tint; easing.type: Easing.OutCubic }
+            }
+        }
+
+        // The row as far as its marks. They have targets of their own, and a tap
+        // on one must not open the place as well.
+        Item {
+            id: names
+            width: parent.width - row.endRoom
+            height: parent.height
+        }
+
+        Column {
+            anchors.verticalCenter: parent.verticalCenter
+            x: 10
+            width: names.width - 20
+            spacing: 2
+            Text {
+                width: parent.width
+                elide: Text.ElideRight
+                textFormat: Text.PlainText
+                text: row.label
+                color: row.current ? Theme.accent.fill : Theme.ink.primary
+                font.pixelSize: Theme.type.status
+            }
+            Text {
+                width: parent.width
+                elide: Text.ElideRight
+                textFormat: Text.PlainText
+                visible: text !== ""
+                text: row.region
+                color: Theme.ink.muted
+                font.pixelSize: Theme.type.label
+            }
+        }
+
+        TouchTarget {
+            id: rowTarget
+            area: names
+            label: row.region === "" ? row.label : row.label + ", " + row.region
+            onTapped: row.chosen()
+        }
     }
 
     // ---- the panel ---------------------------------------------------------
     Rectangle {
         id: panel
+
+        readonly property real most: root.height - 64 - WindowInsets.top - WindowInsets.bottom
+        readonly property real around: head.height + foot.height + 28
+
         width: Math.min(parent.width - 32, 420)
-        height: Math.min(parent.height - 64 - WindowInsets.top - WindowInsets.bottom,
-                         30 + column.implicitHeight + 20)
+        height: Math.min(most, around + list.contentHeight)
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.top: parent.top
         // Below the status bar on a phone that draws this window under it.
@@ -103,19 +220,22 @@ Item {
 
         // The panel swallows taps so that hitting it does not dismiss through
         // the scrim underneath.
-        TapHandler { onTapped: {} }
+        MouseArea {
+            anchors.fill: parent
+            onWheel: (wheel) => wheel.accepted = true
+        }
 
+        // ---- search --------------------------------------------------------
         Column {
-            id: column
+            id: head
             x: 16
             y: 14
             width: parent.width - 32
-            spacing: 12
+            spacing: 10
 
-            // ---- search ----------------------------------------------------
             Rectangle {
                 width: parent.width
-                height: 38
+                height: Theme.metric.hitMin
                 radius: Theme.metric.controlRadius
                 color: Theme.surface.raised
                 border.width: 1
@@ -135,15 +255,28 @@ Item {
                     font.pixelSize: Theme.type.status
                     selectByMouse: true
                     clip: true
+                    activeFocusOnTab: true
+                    inputMethodHints: Qt.ImhNoPredictiveText
+
+                    Accessible.role: Accessible.EditableText
+                    Accessible.name: placeholder.text
 
                     // The debounce is PlaceSearchModel's, not this field's -
                     // 250 ms, and it belongs there because the model is what
                     // knows a request is about to be made. Assigning on every
                     // keystroke is correct: the model decides when to send.
                     onTextChanged: Engine.search.query = text
-                    onAccepted: Engine.search.searchNow()
+                    onAccepted: {
+                        if (root.cursor >= 0 && root.cursor < root.rowCount)
+                            root.choose(root.cursor)
+                        else
+                            Engine.search.searchNow()
+                    }
+                    Keys.onDownPressed: root.step(1)
+                    Keys.onUpPressed: root.step(-1)
 
                     Text {
+                        id: placeholder
                         visible: field.text === ""
                         text: qsTr("Search for a town or city")
                         color: Theme.ink.dim
@@ -153,174 +286,160 @@ Item {
                 }
             }
 
-            // ---- results ---------------------------------------------------
-            //
-            // The list is shown only while there is a query. An empty result
-            // list under an empty box would be a permanent blank panel where the
-            // saved places should be.
-            Column {
-                width: parent.width
-                visible: Engine.search.count > 0
-
-                Repeater {
-                    model: Engine.search
-
-                    delegate: Item {
-                        id: result
-                        required property int index
-                        required property string label
-                        required property string region
-
-                        width: column.width
-                        height: 46
-
-                        Rectangle {
-                            anchors.fill: parent
-                            anchors.margins: -6
-                            radius: Theme.metric.controlRadius
-                            color: resultHover.hovered ? Theme.surface.raised : "transparent"
-                            Behavior on color {
-                                ColorAnimation { duration: Theme.motion.tint; easing.type: Easing.OutCubic }
-                            }
-                        }
-
-                        Column {
-                            anchors.verticalCenter: parent.verticalCenter
-                            spacing: 2
-                            Text {
-                                textFormat: Text.PlainText
-                                text: result.label
-                                color: Theme.ink.primary
-                                font.pixelSize: Theme.type.status
-                            }
-                            Text {
-                                textFormat: Text.PlainText
-                                text: result.region
-                                color: Theme.ink.muted
-                                font.pixelSize: Theme.type.label
-                            }
-                        }
-
-                        HoverHandler { id: resultHover; cursorShape: Qt.PointingHandCursor }
-                        TapHandler {
-                            onTapped: {
-                                Engine.chooseSearchResult(result.index)
-                                root.dismissed()
-                            }
-                        }
-                    }
-                }
-            }
-
-            // A search that found nothing says so. Silence reads as a request
-            // still in flight, and the reader retypes the word they spelled
-            // correctly the first time.
+            // What became of the search. Silence reads as a request still in
+            // flight, and a failure that reads as "no such place" has the reader
+            // retype a word they spelled correctly the first time.
             Text {
                 width: parent.width
-                visible: field.text.length >= 2 && Engine.search.count === 0
-                         && !Engine.search.searching
-                text: qsTr("No places match “%1”.").arg(field.text)
+                visible: root.asking && Engine.search.count === 0
+                text: Engine.search.searching ? qsTr("Searching")
+                    : Engine.search.errorMessage !== ""
+                        ? qsTr("The search could not be reached. Check your connection and try again.")
+                        : qsTr("No places match “%1”.").arg(field.text.trim())
+                textFormat: Text.PlainText
                 color: Theme.ink.muted
                 font.pixelSize: Theme.type.body
                 wrapMode: Text.WordWrap
             }
+        }
 
-            Rectangle {
-                width: parent.width
-                height: 1
-                color: Theme.line.gridWeak
-                visible: Engine.places.count > 0
-            }
+        // ---- the list ------------------------------------------------------
+        Flickable {
+            id: list
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.leftMargin: 6
+            anchors.rightMargin: 6
+            anchors.top: head.bottom
+            anchors.topMargin: 8
+            anchors.bottom: foot.top
+            clip: true
+            // The home marks are Shapes, which `clip` does not bound (§10.8).
+            layer.enabled: contentHeight > height
+            contentWidth: width
+            contentHeight: rows.height
+            boundsBehavior: Flickable.StopAtBounds
 
-            // ---- saved -----------------------------------------------------
             Column {
+                id: rows
                 width: parent.width
-                visible: Engine.places.count > 0
 
                 Repeater {
-                    model: Engine.places
+                    model: root.asking ? Engine.search : null
 
-                    delegate: Item {
+                    delegate: PlaceRow {
+                        required property int index
+
+                        marked: index === root.cursor
+                        onChosen: root.choose(index)
+                    }
+                }
+
+                Repeater {
+                    model: root.asking ? null : Engine.places
+
+                    delegate: PlaceRow {
                         id: saved
                         required property int index
-                        required property string label
-                        required property string region
                         required property bool isHome
 
-                        width: column.width
-                        height: 46
+                        current: index === Engine.places.currentIndex
+                        marked: index === root.cursor
+                        endRoom: marks.width
+                        onChosen: root.choose(index)
 
-                        Rectangle {
-                            anchors.fill: parent
-                            anchors.margins: -6
-                            radius: Theme.metric.controlRadius
-                            color: savedHover.hovered ? Theme.surface.raised : "transparent"
-                            Behavior on color {
-                                ColorAnimation { duration: Theme.motion.tint; easing.type: Easing.OutCubic }
-                            }
-                        }
-
-                        Column {
-                            anchors.verticalCenter: parent.verticalCenter
-                            spacing: 2
-                            Text {
-                                textFormat: Text.PlainText
-                                text: saved.label
-                                color: saved.index === Engine.places.currentIndex
-                                           ? Theme.accent.fill : Theme.ink.primary
-                                font.pixelSize: Theme.type.status
-                            }
-                            Text {
-                                textFormat: Text.PlainText
-                                text: saved.region
-                                color: Theme.ink.muted
-                                font.pixelSize: Theme.type.label
-                            }
-                        }
-
-                        // The home marker, on every row rather than only on the
-                        // one that is home: a marker that appears only where it
-                        // is already set is a marker nobody can use to move it.
-                        Item {
-                            width: 24
-                            height: 24
+                        Row {
+                            id: marks
                             anchors.right: parent.right
                             anchors.verticalCenter: parent.verticalCenter
 
-                            Shape {
-                                anchors.centerIn: parent
-                                width: 14
-                                height: 14
-                                preferredRendererType: Shape.CurveRenderer
-                                ShapePath {
-                                    fillColor: saved.isHome ? Theme.ink.primary
-                                                            : Theme.line.grid
-                                    Behavior on fillColor {
-                                        ColorAnimation { duration: Theme.motion.tint; easing.type: Easing.OutCubic }
+                            // On every row and not only on the one that is home:
+                            // a marker that appears only where it is already set
+                            // is a marker nobody can use to move it.
+                            Item {
+                                width: Theme.metric.hitMin
+                                height: Theme.metric.hitMin
+
+                                Shape {
+                                    anchors.centerIn: parent
+                                    width: 14
+                                    height: 14
+                                    preferredRendererType: Shape.CurveRenderer
+                                    ShapePath {
+                                        fillColor: saved.isHome ? Theme.ink.primary
+                                                                : Theme.line.control
+                                        Behavior on fillColor {
+                                            ColorAnimation { duration: Theme.motion.tint; easing.type: Easing.OutCubic }
+                                        }
+                                        strokeColor: "transparent"
+                                        PathSvg {
+                                            path: "M 7 2.4 L 12.8 7.6 L 11.3 7.6 L 11.3 12.4 "
+                                                + "L 8.4 12.4 L 8.4 9.3 L 5.6 9.3 L 5.6 12.4 "
+                                                + "L 2.7 12.4 L 2.7 7.6 L 1.2 7.6 Z"
+                                        }
                                     }
-                                    strokeColor: "transparent"
-                                    PathSvg {
-                                        path: "M 7 2.4 L 12.8 7.6 L 11.3 7.6 L 11.3 12.4 "
-                                            + "L 8.4 12.4 L 8.4 9.3 L 5.6 9.3 L 5.6 12.4 "
-                                            + "L 2.7 12.4 L 2.7 7.6 L 1.2 7.6 Z"
-                                    }
+                                }
+
+                                TouchTarget {
+                                    label: qsTr("Home: %1").arg(saved.label)
+                                    role: Accessible.CheckBox
+                                    checked: saved.isHome
+                                    onTapped: Engine.toggleHome(saved.index)
                                 }
                             }
 
-                            HoverHandler { cursorShape: Qt.PointingHandCursor }
-                            TapHandler { onTapped: Engine.toggleHome(saved.index) }
-                        }
+                            Item {
+                                width: Theme.metric.hitMin
+                                height: Theme.metric.hitMin
 
-                        HoverHandler { id: savedHover; cursorShape: Qt.PointingHandCursor }
-                        TapHandler {
-                            onTapped: {
-                                Engine.selectPlace(saved.index)
-                                root.dismissed()
+                                Shape {
+                                    anchors.centerIn: parent
+                                    width: 10
+                                    height: 10
+                                    preferredRendererType: Shape.CurveRenderer
+                                    ShapePath {
+                                        fillColor: "transparent"
+                                        strokeColor: remove.hovered ? Theme.ink.primary
+                                                                    : Theme.ink.dim
+                                        strokeWidth: 1.5
+                                        capStyle: ShapePath.RoundCap
+                                        PathSvg { path: "M 1 1 L 9 9 M 9 1 L 1 9" }
+                                    }
+                                }
+
+                                TouchTarget {
+                                    id: remove
+                                    label: qsTr("Remove %1").arg(saved.label)
+                                    onTapped: Engine.removePlace(saved.index)
+                                }
                             }
                         }
                     }
                 }
             }
+        }
+
+        ScrollThumb {
+            view: list
+            anchors.top: list.top
+            anchors.bottom: list.bottom
+            anchors.right: parent.right
+            anchors.rightMargin: 3
+        }
+
+        // ---- use my location -----------------------------------------------
+        //
+        // Shown even where it cannot work, dimmed, with the reason under it.
+        // Hiding it would leave a reader wondering whether Climat has the
+        // feature at all.
+        Column {
+            id: foot
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.bottom: parent.bottom
+            anchors.leftMargin: 16
+            anchors.rightMargin: 16
+            bottomPadding: 10
 
             Rectangle {
                 width: parent.width
@@ -328,32 +447,22 @@ Item {
                 color: Theme.line.gridWeak
             }
 
-            // ---- use my location -------------------------------------------
-            //
-            // Shown even where it cannot work, disabled, with the reason under
-            // it. Hiding it would leave a reader wondering whether Climat has the
-            // feature at all; saying "no location service here" answers that in
-            // four words and never comes back.
             Item {
                 width: parent.width
-                height: 34
+                height: root.rowHeight
 
                 Text {
                     text: qsTr("Use my location")
-                    color: Engine.locationAvailable() ? Theme.ink.primary
-                                                      : Theme.ink.dim
+                    color: Engine.locationAvailable() ? Theme.ink.primary : Theme.ink.dim
                     font.pixelSize: Theme.type.status
                     anchors.verticalCenter: parent.verticalCenter
                 }
 
-                HoverHandler {
+                TouchTarget {
                     enabled: Engine.locationAvailable()
-                    cursorShape: Qt.PointingHandCursor
-                }
-                TapHandler {
-                    enabled: Engine.locationAvailable()
+                    label: qsTr("Use my location")
                     onTapped: {
-                        problem.text = ""
+                        problem.reason = ""
                         Engine.useMyLocation()
                     }
                 }
@@ -361,10 +470,14 @@ Item {
 
             Text {
                 id: problem
+                property string reason: ""
+
                 width: parent.width
                 visible: text !== ""
+                bottomPadding: 6
                 text: Engine.locationAvailable()
-                          ? "" : qsTr("This system has no location service Climat can use.")
+                          ? reason
+                          : qsTr("This system has no location service Climat can use.")
                 color: Theme.ink.muted
                 font.pixelSize: Theme.type.label
                 wrapMode: Text.WordWrap

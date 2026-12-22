@@ -92,6 +92,7 @@ public:
     void                  setQuery(const QString &query);
 
     [[nodiscard]] int  count() const { return int(m_results.size()); }
+    // From the keystroke until the answer, the debounce included.
     [[nodiscard]] bool isSearching() const { return m_searching; }
 
     // Empty unless the last search failed. Developer-facing English; a

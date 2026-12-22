@@ -44,6 +44,10 @@ Item {
     property var options: []
     property string currentId: ""
 
+    // What is being chosen, for a screen reader: "24 hour" alone is not a
+    // question anybody asked.
+    property string label: ""
+
     signal selected(string id)
 
     readonly property int currentIndex: {
@@ -183,6 +187,10 @@ Item {
             // adjacent options cannot steal each other's taps.
             TouchTarget {
                 id: target
+                label: root.label === "" ? cell.modelData.label
+                                         : root.label + ", " + cell.modelData.label
+                role: Accessible.RadioButton
+                checked: cell.isCurrent
                 onTapped: root.selected(cell.modelData.id)
             }
         }

@@ -153,6 +153,11 @@ Item {
     // getting this the other way round.
     TouchTarget {
         id: rowTarget
+        label: root.title
+        role: root.controlItem !== null && root.controlItem.checked !== undefined
+              ? Accessible.CheckBox : Accessible.Button
+        checked: role === Accessible.CheckBox && root.controlItem.checked
+        radius: 0
         enabled: root.interactive
         cursorShape: root.interactive ? Qt.PointingHandCursor : Qt.ArrowCursor
         onTapped: root.activated()

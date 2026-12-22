@@ -57,7 +57,13 @@ Item {
     Rectangle {
         anchors.fill: parent
         color: Theme.overlay.scrim
-        TapHandler { onTapped: root.dismissed() }
+        // An item and not a handler: two TapHandlers one over the other both fire,
+        // so a tap on the panel would close the sheet as well.
+        MouseArea {
+            anchors.fill: parent
+            onClicked: root.dismissed()
+            onWheel: (wheel) => wheel.accepted = true
+        }
     }
 
     Rectangle {
@@ -79,7 +85,10 @@ Item {
         // Swallows taps that reach the panel rather than a control on it, so a
         // click on the padding between two groups does not dismiss the sheet
         // through it.
-        TapHandler { onTapped: {} }
+        MouseArea {
+            anchors.fill: parent
+            onWheel: (wheel) => wheel.accepted = true
+        }
 
         Flickable {
             id: scroll
@@ -133,6 +142,7 @@ Item {
                     TouchTarget {
                         id: closeTarget
                         area: closeLabel
+                        label: closeLabel.text
                         onTapped: root.dismissed()
                     }
                 }
@@ -185,6 +195,16 @@ Item {
                     wrapMode: Text.WrapAnywhere
                 }
             }
+        }
+
+        ScrollThumb {
+            view: scroll
+            anchors.right: parent.right
+            anchors.rightMargin: 3
+            anchors.top: parent.top
+            anchors.bottom: parent.bottom
+            anchors.topMargin: 14
+            anchors.bottomMargin: 14
         }
     }
 }

@@ -314,6 +314,8 @@ Item {
 
                     TouchTarget {
                         id: dismissArea
+                        label: qsTr("Dismiss the warning")
+                        radius: 14
                         onTapped: Alerts.acknowledge()
                     }
                 }

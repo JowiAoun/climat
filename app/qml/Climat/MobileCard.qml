@@ -118,6 +118,7 @@ Item {
         // nothing else to hit.
         TouchTarget {
             id: linkHover
+            label: root.link
             area: linkRow
             visible: linkRow.visible
             onTapped: root.linkActivated()

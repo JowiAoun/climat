@@ -21,7 +21,7 @@
 // moves with it, so picking a day here redraws the chart under it. The reading
 // row above it does not move - it says what the weather is doing *now*, which
 // is a different question from what the chart is answering, and it asks
-// `Data.ahead(0)` rather than the window so that it keeps saying so.
+// `Detail` and not the window so that it keeps saying so.
 import QtQuick
 
 MobilePage {
@@ -42,6 +42,13 @@ MobilePage {
     // a binding - and on why the day does not travel at all: the strip below
     // reads and writes `Data.selectedDay`, which outlives this page by itself.
     signal metricRequested(string id)
+
+    // The shell's back key asks this first.
+    function goBack() {
+        var wasOpen = picker.open
+        picker.open = false
+        return wasOpen
+    }
 
     // The selected day, guarded. A live series is as long as the provider sent
     // and the selection outlives the page, so the index can outlive the row it
@@ -69,7 +76,7 @@ MobilePage {
 
         WeatherGlyph {
             id: nowGlyph
-            kind: Data.ahead(0).condition
+            kind: Detail.current.conditionKind
             glyphSize: 34
             anchors.left: parent.left
             anchors.verticalCenter: parent.verticalCenter
@@ -77,7 +84,7 @@ MobilePage {
 
         Text {
             id: nowTemp
-            text: Units.formatDisplay(Units.Temperature, Data.ahead(0).temperature)
+            text: Detail.temperature.reading
             color: Theme.ink.primary
             font.pixelSize: Theme.type.heroCaption
             anchors.left: nowGlyph.right
@@ -86,7 +93,7 @@ MobilePage {
         }
 
         Text {
-            text: qsTr("Feels like %1").arg(Units.formatDisplay(Units.Temperature, Data.ahead(0).apparent))
+            text: qsTr("Feels like %1").arg(Detail.feelsLike.reading)
             color: Theme.ink.muted
             font.pixelSize: Theme.type.label
             anchors.left: nowTemp.right

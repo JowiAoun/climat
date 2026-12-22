@@ -527,8 +527,13 @@ Item {
                     onWidthChanged: root.updateCover()
                     onLandedChanged: root.updateCover()
 
-                    HoverHandler { cursorShape: Qt.PointingHandCursor }
-                    TapHandler { onTapped: root.currentIndex = card.index }
+                    TouchTarget {
+                        label: card.modelData.weekday + " " + card.modelData.date
+                        role: Accessible.PageTab
+                        checked: card.selected
+                        pressFeedback: false
+                        onTapped: root.currentIndex = card.index
+                    }
                 }
             }
         }

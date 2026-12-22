@@ -104,7 +104,10 @@ Item {
                     }
                 }
 
-                TapHandler {
+                TouchTarget {
+                    label: cell.modelData.weekday + " " + cell.modelData.date
+                    role: Accessible.PageTab
+                    checked: cell.isCurrent
                     onTapped: root.currentIndex = cell.dayIndex
                 }
             }

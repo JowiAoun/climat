@@ -38,6 +38,7 @@ Item {
 
         property string caption
         property string glyphPath
+        property bool   current: false
 
         signal tapped()
 
@@ -78,8 +79,13 @@ Item {
             }
         }
 
-        HoverHandler { cursorShape: Qt.PointingHandCursor }
-        TapHandler { onTapped: seg.tapped() }
+        TouchTarget {
+            label: seg.caption
+            role: Accessible.RadioButton
+            checked: seg.current
+            pressFeedback: false
+            onTapped: seg.tapped()
+        }
     }
 
     // The title is inline with the pills rather than on its own row, so this is
@@ -152,6 +158,7 @@ Item {
             ViewSegment {
                 id: chartSeg
                 caption: qsTr("Chart")
+                current: !root.listView
                 glyphPath: "M 1 12 L 1 6 M 5 12 L 5 2 M 9 12 L 9 8 M 12.5 12 L 12.5 4"
                 onTapped: root.listView = false
             }
@@ -159,6 +166,7 @@ Item {
             ViewSegment {
                 id: listSeg
                 caption: qsTr("List")
+                current: root.listView
                 glyphPath: "M 1 3 L 12 3 M 1 6.5 L 12 6.5 M 1 10 L 12 10"
                 onTapped: root.listView = true
             }
@@ -210,7 +218,7 @@ Item {
                         font.bold: true
                     }
 
-                    width: Math.ceil(pillMetrics.width) + 26
+                    width: Math.ceil(pillMetrics.width) + root.pillPad
                     height: pillFlick.height
 
                     Rectangle {
@@ -235,8 +243,16 @@ Item {
                         }
                     }
 
-                    HoverHandler { id: pillHover; cursorShape: Qt.PointingHandCursor }
-                    TapHandler { onTapped: root.currentId = pill.modelData.id }
+                    TouchTarget {
+                        id: pillHover
+                        label: pill.modelData.label
+                        role: Accessible.PageTab
+                        checked: pill.active
+                        radius: pill.height / 2
+                        pressFeedback: false
+                        onActiveFocusChanged: if (activeFocus) root.showPill(pill)
+                        onTapped: root.currentId = pill.modelData.id
+                    }
 
                     // A pill knows its own geometry, so it is the thing that
                     // asks to be brought into view rather than the bar hunting
@@ -252,6 +268,26 @@ Item {
     // metric name in the chart below and no selection at all up here, which is
     // the control lying about its state. Nothing moves when the whole row fits,
     // which it does at every width the page is laid out for.
+    FontMetrics {
+        id: pillFont
+        font.pixelSize: 13
+        font.bold: true
+    }
+
+    readonly property real wordsWidth: Metrics.list.reduce(function (sum, metric) {
+        return sum + Math.ceil(pillFont.advanceWidth(metric.label))
+    }, 0)
+
+    // The room around each word gives before a tab goes over the edge: all ten
+    // fit down to about 960 px, and under that the row scrolls.
+    readonly property real pillPad: {
+        var count = Metrics.list.length
+        if (root.wordsWidth <= 0 || count === 0)
+            return 26
+        var spare = pillFlick.width - root.wordsWidth - pills.spacing * (count - 1)
+        return Math.max(12, Math.min(26, Math.floor(spare / count)))
+    }
+
     function showPill(item) {
         if (pillFlick.width <= 0 || pillFlick.contentWidth <= pillFlick.width)
             return

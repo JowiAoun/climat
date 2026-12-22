@@ -58,12 +58,21 @@ Item {
         NumberAnimation { duration: Theme.motion.view; easing.type: Easing.OutCubic }
     }
 
+    onOpenChanged: if (open) forceActiveFocus()
     Keys.onEscapePressed: root.dismissed()
+    Keys.onDownPressed: scroll.flick(0, -700)
+    Keys.onUpPressed: scroll.flick(0, 700)
 
     Rectangle {
         anchors.fill: parent
         color: Theme.overlay.scrim
-        TapHandler { onTapped: root.dismissed() }
+        // An item and not a handler: two TapHandlers one over the other both fire,
+        // so a tap on the panel would close the sheet as well.
+        MouseArea {
+            anchors.fill: parent
+            onClicked: root.dismissed()
+            onWheel: (wheel) => wheel.accepted = true
+        }
     }
 
     Rectangle {
@@ -84,7 +93,10 @@ Item {
         border.width: 1
         border.color: Theme.line.card
 
-        TapHandler { onTapped: {} }
+        MouseArea {
+            anchors.fill: parent
+            onWheel: (wheel) => wheel.accepted = true
+        }
 
         Flickable {
             id: scroll
@@ -119,13 +131,19 @@ Item {
                     }
 
                     Text {
+                        id: closeLabel
                         anchors.right: parent.right
                         anchors.verticalCenter: heading.verticalCenter
-                        color: Theme.ink.dim
+                        color: closeTarget.hovered ? Theme.ink.primary : Theme.ink.dim
                         font.pixelSize: Theme.type.label
                         text: qsTr("Close")
+                    }
 
-                        TapHandler { onTapped: root.dismissed() }
+                    TouchTarget {
+                        id: closeTarget
+                        area: closeLabel
+                        label: closeLabel.text
+                        onTapped: root.dismissed()
                     }
                 }
 
@@ -182,6 +200,16 @@ Item {
                     text: qsTr("Issued by %1").arg(root.sourceName)
                 }
             }
+        }
+
+        ScrollThumb {
+            view: scroll
+            anchors.right: parent.right
+            anchors.rightMargin: 3
+            anchors.top: parent.top
+            anchors.bottom: parent.bottom
+            anchors.topMargin: 14
+            anchors.bottomMargin: 14
         }
     }
 }

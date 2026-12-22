@@ -72,6 +72,7 @@ Item {
     // the plate lit up.
     TouchTarget {
         id: pagerTarget
+        label: root.pointsLeft ? qsTr("Earlier") : qsTr("Later")
         enabled: root.enabledState
         onTapped: root.activated()
     }

@@ -69,6 +69,7 @@ PrefGroup {
                    : qsTr("Following the desktop, which is dark.")
         }
         control: PrefSegment {
+            label: qsTr("Theme")
             options: [{ id: "system", label: qsTr("System") },
                       { id: "light",  label: qsTr("Light") },
                       { id: "dark",   label: qsTr("Dark") }]
@@ -141,6 +142,7 @@ PrefGroup {
         title: qsTr("Time format")
         subtitle: qsTr("Used everywhere a time appears, including the desktop widgets.")
         control: PrefSegment {
+            label: qsTr("Time format")
             options: [{ id: "24h", label: qsTr("24 hour") },
                       { id: "12h", label: qsTr("AM / PM") }]
             currentId: Settings.clockFormat

@@ -135,7 +135,10 @@ TestCase {
 
         compare(page.viewportClass, "tablet")
         compare(page.columns, 2, "806 px of content is two columns")
-        verify(page.bottomInset > 0, "the bottom bar has to be padded for")
+        // The page stops above the bar, so padding for it too would leave the
+        // bar's height empty under the last card.
+        compare(page.bottomInset, 0, "the bar is already out of the page")
+        verify(page.height < shell.height, "and the page ends above it")
 
         shell.width = 1112
         shell.height = 834
@@ -155,6 +158,20 @@ TestCase {
         compare(shell.railed, false)
         compare(page.columns, 1, "672 px of content is one column")
 
+        shell.destroy()
+    }
+
+    function test_theSheetsCoverTheNav() {
+        var shell = build(390, 844, "mobile")
+        var nav = -1, last = -1
+        for (var i = 0; i < shell.children.length; ++i) {
+            var type = shell.children[i].toString()
+            if (type.indexOf("ShellNav") === 0) nav = i
+            if (type.indexOf("PlacePicker") === 0 || type.indexOf("AlertSheet") === 0)
+                last = last < 0 ? i : Math.min(last, i)
+        }
+        verify(nav >= 0 && last >= 0, "the nav and the sheets should be the shell's own")
+        verify(nav < last, "a sheet has to be drawn over the bar")
         shell.destroy()
     }
 

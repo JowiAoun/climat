@@ -33,6 +33,7 @@
 // opened to read - is the thing being withheld, and the wave the details grid
 // already runs would then be a wave inside a wave.
 import QtQuick
+import QtQuick.Window
 
 Item {
     id: root
@@ -147,6 +148,15 @@ Item {
                         disclosed: picker.open
                         onChangeRequested: picker.open = !picker.open
                         onHomeToggled: Engine.toggleHome(Engine.places.currentIndex)
+                        maximumWidth: parent.width - prefsButton.width - refresh.width - 40
+                    }
+
+                    RefreshButton {
+                        id: refresh
+                        visible: Engine.hasPlace
+                        anchors.right: prefsButton.left
+                        anchors.rightMargin: 12
+                        anchors.verticalCenter: parent.verticalCenter
                     }
 
                     Item {
@@ -164,12 +174,25 @@ Item {
 
                         TouchTarget {
                             id: prefsTarget
+                            label: qsTr("Preferences")
                             onTapped: prefs.open = !prefs.open
                         }
                     }
                 }
 
-                CurrentConditions { width: parent.width }
+                CurrentConditions {
+                    width: parent.width
+                    visible: Engine.hasData
+                }
+            }
+
+            // ---- nothing to show yet ---------------------------------------
+            EmptyState {
+                visible: !Engine.hasData
+                width: parent.width
+                height: Math.max(implicitHeight,
+                                 scroll.height - locationBar.height - root.margin * 4)
+                onPickerRequested: picker.open = true
             }
 
             // ---- hourly ----------------------------------------------------
@@ -177,6 +200,7 @@ Item {
             // no gap at all, because the selected day card is a tab growing out
             // of the panel below it. One spacing value cannot be both 16 and 0.
             Item {
+                visible: Engine.hasData
                 width: parent.width
                 implicitHeight: tabs.height + 16 + dayStrip.height + chart.height
                 height: implicitHeight
@@ -219,6 +243,7 @@ Item {
             // ---- details ---------------------------------------------------
             WeatherDetails {
                 id: details
+                visible: Engine.hasData
                 width: parent.width
             }
         }
@@ -228,6 +253,10 @@ Item {
     // Flickable rather than a child of the column the bar sits in - a panel
     // inside a scrolling column would scroll away from the chevron that opened
     // it.
+    // The keys go to the sheet while one is up and come back after it.
+    readonly property bool covered: picker.open || sheet.open || prefs.open
+    onCoveredChanged: if (!covered) root.forceActiveFocus()
+
     PlacePicker {
         id: picker
         onDismissed: open = false
@@ -253,72 +282,78 @@ Item {
         onActivated: prefs.open = !prefs.open
     }
 
-    // ---- scroll indicator --------------------------------------------------
-    // Drawn rather than imported: the prototype runs on QtQuick and
-    // QtQuick.Shapes alone, with no QtQuick.Controls, so there is no ScrollBar
-    // to reach for. It is also the whole affordance telling you the page has
-    // more below it, so it should not be invisible until you already know.
-    //
-    // Which settles the one animation a page shell is always offered: the
-    // overlay-scrollbar fade, in on scroll and out again on idle. It is the
-    // obvious motion here and it is wrong here, because the thing it fades away
-    // is the only cue that there is a page below the fold - on a page this tall
-    // the indicator is never redundant, so there is never a moment it is right
-    // to hide. Keeping it and changing its weight says the same thing without
-    // taking the cue back.
-    //
-    // Its `visible` binding is left as a hard toggle, which is the second
-    // tempting animation and also wrong. The state does occur - at 900x2800 the
-    // whole page fits and the indicator correctly disappears - but the only
-    // thing that can reach it is a window resize, and what it is really
-    // reporting is whether the content still overflows the viewport. That makes
-    // it layout, and §10.6 is unambiguous that layout does not animate on
-    // resize: fading here would mean the indicator ghosting in and out under
-    // the cursor as a window drag crosses the threshold, which reads as the app
-    // struggling to keep up rather than as a transition.
-    Rectangle {
-        id: scrollTrack
-        visible: root.maxContentY > 0
-        width: 4
-        radius: 2
-        color: Theme.line.gridWeak
+    Shortcut {
+        sequences: ["F5", "Ctrl+R"]
+        onActivated: Engine.refresh()
+    }
+
+    Shortcut {
+        sequence: "Ctrl+F"
+        onActivated: picker.open = true
+    }
+
+    // ---- the page keys -------------------------------------------------------
+    focus: true
+    Keys.onPressed: (event) => {
+        var page = scroll.height * 0.85
+        switch (event.key) {
+        case Qt.Key_Down:     root.scrollBy(80); break
+        case Qt.Key_Up:       root.scrollBy(-80); break
+        case Qt.Key_PageDown: root.scrollBy(page); break
+        case Qt.Key_PageUp:   root.scrollBy(-page); break
+        case Qt.Key_Space:    root.scrollBy(event.modifiers & Qt.ShiftModifier ? -page : page); break
+        case Qt.Key_Home:     root.scrollBy(-scroll.contentHeight); break
+        case Qt.Key_End:      root.scrollBy(scroll.contentHeight); break
+        default: return
+        }
+        event.accepted = true
+    }
+
+    function scrollBy(distance) {
+        var from = keyScroll.running ? keyScroll.to : scroll.contentY
+        keyScroll.to = Math.max(0, Math.min(root.maxContentY, from + distance))
+        keyScroll.restart()
+    }
+
+    NumberAnimation {
+        id: keyScroll
+        target: scroll
+        property: "contentY"
+        duration: Theme.motion.move
+        easing.type: Easing.OutCubic
+    }
+
+    // Tab can put the focus on a control that is off the screen.
+    Connections {
+        target: root.Window.window
+        function onActiveFocusItemChanged() {
+            var item = root.Window.window.activeFocusItem
+            if (item === null || root.covered || !root.isOnPage(item))
+                return
+            var top = item.mapToItem(column, 0, 0).y + column.y
+            if (top < scroll.contentY + 8)
+                root.scrollBy(top - scroll.contentY - 40)
+            else if (top + item.height > scroll.contentY + scroll.height - 8)
+                root.scrollBy(top + item.height - scroll.contentY - scroll.height + 40)
+        }
+    }
+
+    function isOnPage(item) {
+        for (var at = item; at !== null; at = at.parent)
+            if (at === column)
+                return true
+        return false
+    }
+
+    // ---- the scroll thumb --------------------------------------------------
+    ScrollThumb {
+        view: scroll
         anchors.right: parent.right
         anchors.rightMargin: 5
-        anchors.top: parent.top
+        anchors.top: scroll.top
         anchors.bottom: parent.bottom
         anchors.topMargin: root.margin
         anchors.bottomMargin: root.margin
-
-        Rectangle {
-            width: parent.width
-            radius: parent.radius
-
-            // The one state the shell has: the reader is moving the page, or
-            // is not. `moving` covers dragging, flicking and the wheel.
-            //
-            // No `--poke` reaches it, so this is the one animation here that
-            // film.sh cannot show: `--poke scroll=N` and `--scroll N` both
-            // assign `contentY`, and QQuickFlickable::setContentY() calls
-            // movementEnding() before it moves, so `moving` is false in every
-            // frame the harness can grab. A `--poke flick=<velocity>` calling
-            // `scroll.flick()` would make it reviewable; that is Main.qml.
-            color: scroll.moving ? Theme.ink.muted : Theme.line.track
-
-            // Size and position are bound straight through, never animated.
-            // The thumb is a readout of where the page is, and a readout that
-            // eases is a readout that lies: during a flick it would trail the
-            // content it reports on, and on a window drag it would ease to a
-            // new height, which is §10.6's "layout does not animate on resize"
-            // wearing a different hat. Both are the affordance lagging the
-            // thing it exists to describe.
-            height: Math.max(28, parent.height * scroll.height / Math.max(1, scroll.contentHeight))
-            y: (parent.height - height) * (scroll.contentY / Math.max(1, root.maxContentY))
-
-            // Was a literal 160 - one of the eight durations for four jobs that
-            // §10.6 was written to stop. A weight change is a tint.
-            Behavior on color {
-                ColorAnimation { duration: Theme.motion.tint; easing.type: Easing.OutCubic }
-            }
-        }
+        enabled: !root.covered
     }
 }

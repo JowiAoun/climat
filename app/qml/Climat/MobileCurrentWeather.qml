@@ -113,10 +113,18 @@ Item {
         font.pixelSize: Theme.type.label
         horizontalAlignment: Text.AlignRight
         wrapMode: Text.WordWrap
-        anchors.right: parent.right
+        anchors.right: refresh.left
+        anchors.rightMargin: 10
         anchors.left: heading.right
         anchors.leftMargin: 12
         anchors.baseline: heading.baseline
+    }
+
+    RefreshButton {
+        id: refresh
+        visible: Engine.hasPlace
+        anchors.right: parent.right
+        anchors.verticalCenter: heading.verticalCenter
     }
 
     // ---- the headline ------------------------------------------------------

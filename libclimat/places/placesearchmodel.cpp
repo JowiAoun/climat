@@ -80,7 +80,10 @@ void PlaceSearchModel::setLanguage(const QString &language)
     // immediately - through the same debounce, because a language picker bound
     // to a combo box can emit twice while the user scrolls it.
     if (!m_query.isEmpty())
-        m_debounce.start();
+        // Searching from the first letter and not from the request: a quarter of a
+    // second of "nothing by that name" is an answer nobody has given yet.
+    setSearching(true);
+    m_debounce.start();
 }
 
 void PlaceSearchModel::setMaximumResults(int count)

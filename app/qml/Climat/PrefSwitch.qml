@@ -77,7 +77,11 @@ Item {
     // already there. The row is a target too - see PrefRow - and this one sits
     // on top of it, which is what makes a tap on the switch and a tap on the row
     // do the same thing rather than two things.
+    // The row is the control a keyboard and a screen reader land on, and it says
+    // what the switch is for. This would be the same stop a second time.
     TouchTarget {
+        activeFocusOnTab: false
+        Accessible.ignored: true
         onTapped: root.toggled()
     }
 }

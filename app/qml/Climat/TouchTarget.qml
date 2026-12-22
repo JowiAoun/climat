@@ -45,12 +45,44 @@
 // MobileCard's link row silently added a third column to it. Where the mark
 // lives in a positioner, put this beside the positioner and point `area` at
 // what it should cover.
+//
+// ---- the keyboard, and a screen reader ----------------------------------------
+//
+// Every control in the app is one of these, so this is where all of them get a
+// place in the Tab order, answer Space and Enter, and say what they are. The
+// ring only shows when the keyboard put the focus here: a tap never takes it.
 import QtQuick
 
 Item {
     id: root
 
     signal tapped()
+
+    // What a screen reader calls it. The mark it covers is a picture, so
+    // nothing can work this out.
+    property string label: ""
+    property int    role: Accessible.Button
+    property bool   checked: false
+
+    // How round the pressed tint and the focus ring are, to sit on the control
+    // they cover.
+    property real radius: Theme.metric.controlRadius
+
+    // Off for a control that already changes under the finger by itself.
+    property bool pressFeedback: true
+
+    activeFocusOnTab: enabled && visible
+
+    Accessible.role: root.role
+    Accessible.name: root.label
+    Accessible.focusable: true
+    Accessible.checkable: root.role === Accessible.CheckBox || root.role === Accessible.RadioButton
+    Accessible.checked: root.checked
+    Accessible.onPressAction: root.tapped()
+
+    Keys.onSpacePressed: root.tapped()
+    Keys.onReturnPressed: root.tapped()
+    Keys.onEnterPressed: root.tapped()
 
     // Exposed so the control can tint on hover without declaring a second
     // handler over the same area. Read-only: a caller that wants to force a
@@ -74,12 +106,39 @@ Item {
     width:  Math.max(area ? area.width  : 0, root.minSize)
     height: Math.max(area ? area.height : 0, root.minSize)
 
+    // Over the control and no larger than it, unless the control is a mark too
+    // small to see it under a finger.
+    Rectangle {
+        anchors.centerIn: parent
+        width: root.area ? Math.max(root.area.width, 28) : root.width
+        height: root.area ? Math.max(root.area.height, 28) : root.height
+        radius: root.radius
+        color: Theme.surface.raised
+        opacity: tap.pressed && root.pressFeedback ? 1 : 0
+        visible: opacity > 0
+        Behavior on opacity {
+            NumberAnimation { duration: Theme.motion.tint; easing.type: Easing.OutCubic }
+        }
+    }
+
+    Rectangle {
+        anchors.centerIn: parent
+        width: (root.area ? Math.max(root.area.width, 22) : root.width) + 4
+        height: (root.area ? Math.max(root.area.height, 22) : root.height) + 4
+        visible: root.activeFocus
+        radius: root.radius + 2
+        color: "transparent"
+        border.width: 2
+        border.color: Theme.accent.fill
+    }
+
     HoverHandler {
         id: hover
         cursorShape: root.cursorShape
     }
 
     TapHandler {
+        id: tap
         onTapped: root.tapped()
     }
 }

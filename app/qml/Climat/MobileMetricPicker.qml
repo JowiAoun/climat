@@ -82,8 +82,25 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
         }
 
-        HoverHandler { id: hover; cursorShape: Qt.PointingHandCursor }
-        TapHandler { onTapped: root.open = !root.open }
+        TouchTarget {
+            id: hover
+            label: root.metric.label
+            onTapped: root.open = !root.open
+        }
+    }
+
+    // ---- a tap anywhere else ----------------------------------------------
+    // Larger than any window this runs in, since the menu cannot know where the
+    // edges of the page are from inside a row of it.
+    MouseArea {
+        x: -4000
+        y: -4000
+        width: 8000
+        height: 8000
+        enabled: root.open
+        visible: root.open
+        onPressed: root.open = false
+        onWheel: root.open = false
     }
 
     // ---- the list -----------------------------------------------------------
@@ -165,8 +182,12 @@ Item {
                         anchors.verticalCenter: parent.verticalCenter
                     }
 
-                    HoverHandler { id: optionHover; cursorShape: Qt.PointingHandCursor }
-                    TapHandler {
+                    TouchTarget {
+                        id: optionHover
+                        label: option.modelData.label
+                        role: Accessible.RadioButton
+                        checked: option.isCurrent
+                        radius: 0
                         onTapped: {
                             root.picked(option.modelData.id)
                             root.open = false

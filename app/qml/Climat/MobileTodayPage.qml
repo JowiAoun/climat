@@ -43,6 +43,7 @@ MobilePage {
         LocationBar {
             anchors.horizontalCenter: parent.horizontalCenter
             anchors.verticalCenter: parent.verticalCenter
+            maximumWidth: parent.width
             disclosed: root.pickerOpen
             onChangeRequested: root.pickerRequested()
             onHomeToggled: Engine.toggleHome(Engine.places.currentIndex)

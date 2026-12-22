@@ -49,6 +49,7 @@ set(climat_qml_files
     qml/Climat/DetailVisibilityCard.qml
     qml/Climat/DetailWindCard.qml
     qml/Climat/DropletGlyph.qml
+    qml/Climat/EmptyState.qml
     qml/Climat/FeelsLikeToggle.qml
     qml/Climat/GearGlyph.qml
     qml/Climat/HatchPattern.qml
@@ -56,7 +57,6 @@ set(climat_qml_files
     qml/Climat/HourlyOverview.qml
     qml/Climat/LocationBar.qml
     qml/Climat/Main.qml
-    qml/Climat/MapPlaceholder.qml
     qml/Climat/MetricTabBar.qml
     qml/Climat/MobileActivitiesCard.qml
     qml/Climat/MobileCalendar.qml
@@ -65,7 +65,6 @@ set(climat_qml_files
     qml/Climat/MobileDailyStrip.qml
     qml/Climat/MobileHourStrip.qml
     qml/Climat/MobileHourlyPage.qml
-    qml/Climat/MobileMapsPage.qml
     qml/Climat/MobileMePage.qml
     qml/Climat/MobileMetricPicker.qml
     qml/Climat/MobileMonthlyPage.qml
@@ -91,6 +90,8 @@ set(climat_qml_files
     qml/Climat/PrefSwitch.qml
     qml/Climat/PrefUnits.qml
     qml/Climat/PreferencesSheet.qml
+    qml/Climat/RefreshButton.qml
+    qml/Climat/ScrollThumb.qml
     qml/Climat/SectionHeader.qml
     qml/Climat/SeriesArea.qml
     qml/Climat/SeverityGlyph.qml

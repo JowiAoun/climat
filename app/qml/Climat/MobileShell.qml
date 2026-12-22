@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Jowi Aoun
 // SPDX-License-Identifier: GPL-3.0-or-later
-// The phone and tablet shell: five destinations under a bottom nav.
+// The phone and tablet shell: four destinations under a bottom nav.
 //
 // The desktop answer to "what is the weather doing" is one tall scrolling page
 // - WeatherPage - because a 1340 px window can afford to put the hero, the
@@ -143,6 +143,7 @@ Item {
         height: root.height - (root.railed ? 0 : nav.height)
 
         source: root.currentTab.page
+        visible: !emptyState.visible
 
         onLoaded: {
             root.pushLayout(item)
@@ -158,6 +159,17 @@ Item {
 
         onStatusChanged: if (status === Loader.Error)
             console.warn("mobile shell: could not load", source)
+    }
+
+    // The three tabs that are a forecast have nothing to be without one.
+    EmptyState {
+        id: emptyState
+        x: pageLoader.x
+        y: pageLoader.y
+        width: pageLoader.width
+        height: pageLoader.height
+        visible: !Engine.hasData && root.currentTab.forecast === true
+        onPickerRequested: picker.open = true
     }
 
     // The status bar and the gesture strip move when the phone turns, and the
@@ -211,7 +223,8 @@ Item {
         if (page === null)
             return
         if (page.bottomInset !== undefined)
-            page.bottomInset = root.railed ? WindowInsets.bottom : nav.height
+            // The bar is already taken off the page's height. A rail is beside it.
+            page.bottomInset = root.railed ? WindowInsets.bottom : 0
         if (page.topInset !== undefined)
             page.topInset = WindowInsets.top
                             + (banner.visible ? banner.height + Theme.metric.mobileGap : 0)
@@ -272,6 +285,9 @@ Item {
             sheet.open = false
         } else if (picker.open) {
             picker.open = false
+        } else if (pageLoader.item && pageLoader.item.goBack !== undefined
+                   && pageLoader.item.goBack()) {
+            // The page had something of its own open and has closed it.
         } else if (root.tab !== Tabs.list[0].id) {
             root.tab = Tabs.list[0].id
         } else {
@@ -286,7 +302,7 @@ Item {
     // and rebuilds its page on every tab change, so a per-page banner would be
     // constructed five times in a session - re-running its reveal each time,
     // and losing a dismissal on every tap of the nav bar. It also has to be
-    // visible from all five destinations, which a page cannot arrange.
+    // visible from all four destinations, which a page cannot arrange.
     //
     // It floats over the page rather than displacing it: every mobile page
     // paints its own sky, and a banner that pushed the page down would leave a
@@ -301,6 +317,25 @@ Item {
 
         onVisibleChanged: root.pushLayout(pageLoader.item)
         onHeightChanged: root.pushLayout(pageLoader.item)
+    }
+
+    // Bottom bar or left rail, and one component either way - see ShellNav for
+    // why that is not two files. Placed with numbers rather than anchors so
+    // that turning the device moves it instead of leaving it anchored to an
+    // edge the other arrangement does not use.
+    ShellNav {
+        id: nav
+        orientation: root.railed ? Qt.Vertical : Qt.Horizontal
+        // A rail keeps clear of the status bar above it, the gesture strip
+        // below it and a camera cutout beside it. A bar's own padding takes
+        // the strip; see ShellNav.
+        x: root.railed ? WindowInsets.left : 0
+        y: root.railed ? WindowInsets.top : root.height - height
+        width: root.railed ? implicitWidth : root.width
+        height: root.railed ? root.height - WindowInsets.top - WindowInsets.bottom
+                            : implicitHeight
+        currentId: root.tab
+        onSelected: function (id) { root.tab = id }
     }
 
     // Over the nav bar as well as over the page, and that is the reason it is
@@ -328,24 +363,5 @@ Item {
         id: sheet
         onDismissed: open = false
         onOpenChanged: if (!open) root.forceActiveFocus()
-    }
-
-    // Bottom bar or left rail, and one component either way - see ShellNav for
-    // why that is not two files. Placed with numbers rather than anchors so
-    // that turning the device moves it instead of leaving it anchored to an
-    // edge the other arrangement does not use.
-    ShellNav {
-        id: nav
-        orientation: root.railed ? Qt.Vertical : Qt.Horizontal
-        // A rail keeps clear of the status bar above it, the gesture strip
-        // below it and a camera cutout beside it. A bar's own padding takes
-        // the strip; see ShellNav.
-        x: root.railed ? WindowInsets.left : 0
-        y: root.railed ? WindowInsets.top : root.height - height
-        width: root.railed ? implicitWidth : root.width
-        height: root.railed ? root.height - WindowInsets.top - WindowInsets.bottom
-                            : implicitHeight
-        currentId: root.tab
-        onSelected: function (id) { root.tab = id }
     }
 }

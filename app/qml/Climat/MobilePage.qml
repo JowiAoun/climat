@@ -110,7 +110,7 @@ Item {
         layer.enabled: true
 
         contentWidth: width
-        contentHeight: column.height + root.margin + root.topInset + root.bottomInset
+        contentHeight: column.height + root.margin * 2 + root.topInset + root.bottomInset
         flickableDirection: Flickable.VerticalFlick
         boundsBehavior: Flickable.StopAtBounds
 

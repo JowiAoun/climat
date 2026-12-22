@@ -23,6 +23,9 @@ Item {
     // chevron points.
     property bool disclosed: false
 
+    // The most the bar may take. The name gives way and the two marks do not.
+    property real maximumWidth: 100000
+
     signal changeRequested()
     signal homeToggled()
 
@@ -67,6 +70,9 @@ Item {
             // the Row no longer provides. Right-padded rather than spaced,
             // because the two gaps in this bar are now different on purpose.
             rightPadding: 10
+            width: Math.min(implicitWidth,
+                            root.maximumWidth - Theme.metric.hitMin * (homeCell.visible ? 2 : 1))
+            elide: Text.ElideRight
             textFormat: Text.PlainText
             text: root.label
             color: Theme.ink.primary
@@ -81,8 +87,10 @@ Item {
                 width: parent.width
                 height: Theme.metric.hitMin
                 anchors.verticalCenter: parent.verticalCenter
-                HoverHandler { cursorShape: Qt.PointingHandCursor }
-                TapHandler { onTapped: root.changeRequested() }
+                TouchTarget {
+                    label: Engine.hasPlace ? qsTr("Change the place, %1").arg(root.label) : root.label
+                    onTapped: root.changeRequested()
+                }
             }
         }
 
@@ -133,14 +141,22 @@ Item {
                 }
             }
 
-            HoverHandler { id: chevronHover; cursorShape: Qt.PointingHandCursor }
-            TapHandler { onTapped: root.changeRequested() }
+            // The name beside it is the same control and already in the Tab order.
+            TouchTarget {
+                id: chevronHover
+                activeFocusOnTab: false
+                Accessible.ignored: true
+                onTapped: root.changeRequested()
+            }
         }
 
         // ---- home marker --------------------------------------------------
         // A ring rather than a filled plate: a filled circle here would be the
         // only opaque thing on the page.
         Item {
+            id: homeCell
+            // Nothing to mark until there is a place.
+            visible: Engine.hasPlace
             width: Theme.metric.hitMin
             height: Theme.metric.hitMin
             anchors.verticalCenter: parent.verticalCenter
@@ -183,8 +199,14 @@ Item {
                 }
             }
 
-            HoverHandler { id: homeHover; cursorShape: Qt.PointingHandCursor }
-            TapHandler { onTapped: root.homeToggled() }
+            TouchTarget {
+                id: homeHover
+                label: qsTr("Home place")
+                role: Accessible.CheckBox
+                checked: root.isHome
+                radius: 14
+                onTapped: root.homeToggled()
+            }
         }
     }
 }

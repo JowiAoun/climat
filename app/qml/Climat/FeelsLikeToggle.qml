@@ -7,7 +7,7 @@ Item {
     id: root
 
     property bool checked: false
-    property string label: "Feels like"
+    property string label: qsTr("Feels like")
 
     implicitHeight: 22
     implicitWidth: track.width + gap + caption.implicitWidth
@@ -65,6 +65,9 @@ Item {
     // would be a control twice the height of the row it sits in. The target is
     // 44 either way, and it grows into the header band's own padding.
     TouchTarget {
+        label: root.label
+        role: Accessible.CheckBox
+        checked: root.checked
         onTapped: root.checked = !root.checked
     }
 }
