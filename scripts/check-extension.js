@@ -108,7 +108,7 @@ if (Meta) {
 
     print(`waylandclient: mutter exposes ${methods.sort().join(' ')}`);
 
-    for (const method of ['spawnv', 'owns_window', 'make_dock', 'hide_from_window_list']) {
+    for (const method of ['spawnv', 'owns_window', 'make_desktop', 'hide_from_window_list']) {
         check(`waylandclient: ${method}`, methods.includes(method),
               'the extension calls it and this mutter does not have it');
 

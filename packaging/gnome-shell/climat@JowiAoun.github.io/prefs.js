@@ -66,6 +66,23 @@ function catalogue() {
     }
 }
 
+// The places saved in the app, as [{id, label}], or null when there is nobody to
+// ask. An id is a row number in the app's own database, so a box to type one
+// into would be a question nobody can answer.
+function places() {
+    try {
+        const reply = Gio.DBus.session.call_sync(
+            'io.github.JowiAoun.Climat.Daemon',
+            '/io/github/JowiAoun/Climat/Daemon',
+            'io.github.JowiAoun.Climat.Daemon1',
+            'DescribePlaces', null, new GLib.VariantType('(s)'),
+            Gio.DBusCallFlags.NONE, 2000, null);
+        return JSON.parse(reply.deepUnpack()[0]);
+    } catch (_e) {
+        return null;
+    }
+}
+
 export default class ClimatPreferences extends ExtensionPreferences {
     fillPreferencesWindow(window) {
         const settings = this.getSettings();
@@ -170,11 +187,37 @@ export default class ClimatPreferences extends ExtensionPreferences {
         settings.bind('show-indicator', indicator, 'active', Gio.SettingsBindFlags.DEFAULT);
         panel.add(indicator);
 
-        const place = new Adw.EntryRow({
-            title: _('Place (leave empty for the app’s home place)'),
-            text: settings.get_string('place'),
+        // ---- which place -----------------------------------------------------
+
+        const where = new Adw.PreferencesGroup({
+            title: _('Place'),
+            description: _('For the tiles and the top bar. Add places in the Climat app.'),
         });
-        place.connect('changed', () => settings.set_string('place', place.text));
-        panel.add(place);
+        page.add(where);
+
+        const saved = places();
+        const ids = ['', ...(saved ?? []).map(p => p.id)];
+        const names = new Gtk.StringList();
+        names.append(_('The app’s home place'));
+        for (const p of saved ?? [])
+            names.append(p.label);
+
+        // A place that has since been removed from the app, or an app that is
+        // not running to be asked. Kept on the list, so that opening this window
+        // does not change it.
+        const chosen = settings.get_string('place');
+        if (!ids.includes(chosen)) {
+            ids.push(chosen);
+            names.append(_('The place chosen before'));
+        }
+
+        const placeRow = new Adw.ComboRow({
+            title: _('Show the weather for'),
+            model: names,
+            selected: ids.indexOf(chosen),
+        });
+        placeRow.connect('notify::selected', () =>
+            settings.set_string('place', ids[placeRow.selected]));
+        where.add(placeRow);
     }
 }

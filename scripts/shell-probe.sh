@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 #
 # Prove, on a real GNOME Shell, that a window belonging to a process we spawned
-# can be adopted, re-typed as a dock and hidden from the window list.
+# can be adopted, re-typed as a desktop window and hidden from the window list.
 #
 #   scripts/shell-probe.sh flatpak     the Flatpak-installed app
 #   scripts/shell-probe.sh host        build/dev/app/climat from this tree
@@ -39,7 +39,7 @@ root="$(cd "$here/.." && pwd)"
 
 app_id="io.github.JowiAoun.Climat"
 uuid="climat-window-probe@climat.invalid"
-mode="${CLIMAT_PROBE_MODE:-dock}"
+mode="${CLIMAT_PROBE_MODE:-desktop}"
 
 target="${1:-flatpak}"
 shift || true

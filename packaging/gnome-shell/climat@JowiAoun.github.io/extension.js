@@ -78,6 +78,13 @@ const DAEMON_XML = `
     <method name="SchemaVersion">
       <arg type="i" direction="out"/>
     </method>
+    <method name="GetSnapshot">
+      <arg type="s" direction="in"/>
+      <arg type="as" direction="in"/>
+      <arg type="i" direction="in"/>
+      <arg type="i" direction="in"/>
+      <arg type="s" direction="out"/>
+    </method>
     <method name="Subscribe">
       <arg type="s" direction="in"/>
       <arg type="as" direction="in"/>
@@ -106,9 +113,8 @@ const DaemonProxy = Gio.DBusProxy.makeProxyWrapper(DAEMON_XML);
 // points.
 const INDICATOR_FIELDS = [
     'place',
+    'units',
     'current.temperature',
-    'current.weatherCode',
-    'current.isDay',
 ];
 
 // ---- respawn ---------------------------------------------------------------
@@ -223,6 +229,9 @@ class WidgetHost {
     // spends the most space on.
     _command() {
         const ids = this._settings.get_strv('widgets');
+        if (ids.length === 0)
+            return null;
+
         const place = this._settings.get_string('place');
         const columns = this._settings.get_int('columns');
 
@@ -258,6 +267,11 @@ class WidgetHost {
 
     start() {
         this._stopping = false;
+
+        // Every tile switched off is a choice. Started with an empty list, the
+        // host would put up its own default ones.
+        if (this._settings.get_strv('widgets').length === 0)
+            return false;
 
         const argv = this._command();
         if (argv === null) {
@@ -303,8 +317,12 @@ class WidgetHost {
             return false;
         }
 
-        this._proc.wait_async(null, () => {
-            if (this._stopping)
+        // Of this process and no other. A restart kills one host and starts the
+        // next in the same turn, and the first one's exit arrives after that:
+        // acting on it threw away the window that had just been adopted.
+        const proc = this._proc;
+        proc.wait_async(null, () => {
+            if (this._stopping || this._proc !== proc)
                 return;
             log_('the widget host exited; restarting.');
             this._window = null;
@@ -339,14 +357,15 @@ class WidgetHost {
         this._window = w;
         this._respawnDelay = RESPAWN_FIRST_MS;
 
-        // make_dock() rather than DING's title-flag hack, which predates the
-        // API: a DOCK is on every workspace and out of the overview by
-        // construction, which is most of what parsing `@!B` out of a window
-        // title was emulating.
+        // make_desktop() rather than DING's title-flag hack, which predates the
+        // API. A DESKTOP window is on every workspace, out of the overview, and
+        // under every other window for good. A DOCK is the first two and not
+        // the third: on Wayland it shares a layer with ordinary windows, so one
+        // click on a tile brought all of them up over the work.
         try {
-            this._client.make_dock(w);
+            this._client.make_desktop(w);
         } catch (e) {
-            log_(`make_dock failed: ${e.message}`);
+            log_(`make_desktop failed: ${e.message}`);
         }
 
         // Out of alt-tab, and still composited. Hidden from the window list,
@@ -397,7 +416,7 @@ class WidgetHost {
         w.lower();
     }
 
-    // The user dragged them. There is nothing to drag a DOCK by today - it has
+    // The user dragged them. There is nothing to drag a tile by today - it has
     // no titlebar - but the handler is here because the geometry has to survive
     // a shell restart either way, and reading it back off the window is the
     // only source of truth for it.
@@ -493,9 +512,10 @@ class ClimatIndicator extends PanelMenu.Button {
         this._token = '';
         this._signalId = 0;
         this._watchId = 0;
+        this._gone = false;
 
         this._label = new St.Label({
-            text: '-',
+            text: '\u2014',
             yAlign: Clutter.ActorAlign.CENTER,
             styleClass: 'climat-indicator-label',
         });
@@ -532,18 +552,29 @@ class ClimatIndicator extends PanelMenu.Button {
     }
 
     _onAppeared() {
-        try {
-            this._proxy = new DaemonProxy(Gio.DBus.session, DAEMON_NAME, DAEMON_PATH);
-        } catch (e) {
-            log_(`could not reach the daemon: ${e.message}`);
-            return;
-        }
+        // With a callback, so that a daemon slow to answer does not hold up the
+        // whole shell while it does.
+        new DaemonProxy(Gio.DBus.session, DAEMON_NAME, DAEMON_PATH, (proxy, error) => {
+            if (this._gone)
+                return;
+            if (error) {
+                log_(`could not reach the daemon: ${error.message}`);
+                return;
+            }
+            this._proxy = proxy;
+            this._handshake();
+        });
+    }
 
-        this._proxy.SchemaVersionRemote(([version], error) => {
+    _handshake() {
+        this._proxy.SchemaVersionRemote((result, error) => {
+            if (this._gone || this._proxy === null)
+                return;
             if (error) {
                 log_(`SchemaVersion failed: ${error.message}`);
                 return;
             }
+            const [version] = result;
             if (version !== UNDERSTOOD_SCHEMA) {
                 this._status.label.text =
                     _('This extension and the Climat app are different versions.');
@@ -557,9 +588,16 @@ class ClimatIndicator extends PanelMenu.Button {
     _subscribe() {
         const place = this._settings.get_string('place');
 
-        this._proxy.SubscribeRemote(place, INDICATOR_FIELDS, 0, 0, ([token], error) => {
-            if (error || !token) {
-                log_(`Subscribe failed: ${error ? error.message : 'no token'}`);
+        this._proxy.SubscribeRemote(place, INDICATOR_FIELDS, 0, 0, (result, error) => {
+            if (this._gone || this._proxy === null)
+                return;
+            if (error) {
+                log_(`Subscribe failed: ${error.message}`);
+                return;
+            }
+            const [token] = result;
+            if (!token) {
+                this._status.label.text = _('No place yet. Open Climat and choose one.');
                 return;
             }
             this._token = token;
@@ -574,7 +612,31 @@ class ClimatIndicator extends PanelMenu.Button {
                     if (token_ === this._token)
                         this._render(json);
                 });
+
+            // Asked for once, now that anything sent after it will be heard. The
+            // daemon sends the next one when it next fetches, which can be five
+            // minutes away.
+            this._proxy.GetSnapshotRemote(place, INDICATOR_FIELDS, 0, 0, (first, failed) => {
+                if (!this._gone && !failed && first[0])
+                    this._render(first[0]);
+            });
         });
+    }
+
+    // The place in the settings changed: let go of the old one and ask again.
+    resubscribe() {
+        this._unsubscribe();
+        if (this._proxy !== null)
+            this._subscribe();
+    }
+
+    _unsubscribe() {
+        if (this._proxy === null || this._token === '')
+            return;
+        this._proxy.disconnectSignal(this._signalId);
+        this._signalId = 0;
+        this._proxy.UnsubscribeRemote(this._token, () => {});
+        this._token = '';
     }
 
     _onVanished() {
@@ -599,9 +661,18 @@ class ClimatIndicator extends PanelMenu.Button {
         // distinguishable all the way here and the indicator has to respect it:
         // showing 0° for a place with no reading is a temperature nobody
         // measured, in the top bar, all day.
-        this._label.text = typeof current.temperature === 'number'
-            ? `${Math.round(current.temperature)}°`
-            : '-';
+        //
+        // The number is always Celsius on the wire. `units` says what the reader
+        // has the app set to; an older daemon does not send it.
+        if (typeof current.temperature === 'number') {
+            const fahrenheit = (snapshot.units || {}).temperature === 'fahrenheit';
+            const degrees = Math.round(fahrenheit
+                ? current.temperature * 9 / 5 + 32
+                : current.temperature);
+            this._label.text = `${degrees < 0 ? '\u2212' : ''}${Math.abs(degrees)}°`;
+        } else {
+            this._label.text = '\u2014';
+        }
 
         const place = snapshot.place || {};
         this._place.label.text = place.name || _('Climat');
@@ -617,7 +688,7 @@ class ClimatIndicator extends PanelMenu.Button {
     _refresh() {
         if (this._proxy === null)
             return;
-        this._proxy.RequestRefreshRemote(this._settings.get_string('place'));
+        this._proxy.RequestRefreshRemote(this._settings.get_string('place'), () => {});
     }
 
     _openApp() {
@@ -630,14 +701,10 @@ class ClimatIndicator extends PanelMenu.Button {
     }
 
     destroy() {
-        if (this._proxy !== null && this._token !== '') {
-            try {
-                this._proxy.UnsubscribeRemote(this._token, () => {});
-            } catch (_e) {
-                // The daemon went away first, which is fine: it drops the
-                // subscription when the connection closes.
-            }
-        }
+        // Set first: every call in flight checks it before touching a label
+        // that is about to be gone.
+        this._gone = true;
+        this._unsubscribe();
         if (this._watchId !== 0) {
             Gio.bus_unwatch_name(this._watchId);
             this._watchId = 0;
@@ -670,10 +737,7 @@ export default class ClimatExtension extends Extension {
         this._host = new WidgetHost(this._settings);
         this._host.start();
 
-        if (this._settings.get_boolean('show-indicator')) {
-            this._indicator = new ClimatIndicator(this._settings);
-            Main.panel.addToStatusArea(this.uuid, this._indicator);
-        }
+        this._syncIndicator();
 
         // The tile list, the place and the column count are read by the host at
         // startup, so a change to any of them is a restart of it.
@@ -681,8 +745,21 @@ export default class ClimatExtension extends Extension {
             this._settings.connect(`changed::${key}`, () => this._host.restart()));
 
         this._changedIds.push(
+            this._settings.connect('changed::show-indicator', () => this._syncIndicator()),
+            this._settings.connect('changed::place', () => this._indicator?.resubscribe()),
             this._settings.connect('changed::anchor', () => this._host.reposition()),
             this._settings.connect('changed::margin', () => this._host.reposition()));
+    }
+
+    _syncIndicator() {
+        const wanted = this._settings.get_boolean('show-indicator');
+        if (wanted && !this._indicator) {
+            this._indicator = new ClimatIndicator(this._settings);
+            Main.panel.addToStatusArea(this.uuid, this._indicator);
+        } else if (!wanted && this._indicator) {
+            this._indicator.destroy();
+            this._indicator = null;
+        }
     }
 
     disable() {

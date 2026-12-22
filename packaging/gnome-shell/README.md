@@ -85,7 +85,8 @@ shell that `scripts/shell-probe.sh` stands up.
 |---|---|
 | The adoption mechanism | Measured on GNOME Shell 46, Ubuntu, Wayland - `docs/widgets.md` |
 | A Flatpak-installed target surviving `bwrap` | Measured, both halves separately |
-| `make_dock`, `hide_from_window_list`, `lower` | Measured; window type 2, out of alt-tab, still composited |
+| `hide_from_window_list`, `lower` | Measured; out of alt-tab, still composited |
+| `make_desktop` | Checked for in mutter 14 by `scripts/check-extension.sh`. The recorded run used `make_dock` |
 | This extension end to end | **Not measured on a live session.** It is the probe's mechanism with placement, respawn and an indicator around it. |
 | Shell versions 45, 47, 48 | **Declared, not tested.** Only 46 was run. |
 

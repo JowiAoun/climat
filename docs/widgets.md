@@ -62,6 +62,7 @@ io.github.JowiAoun.Climat.Daemon1
 | `RequestRefresh(placeId)` | Ask now rather than at the next poll |
 | `ListWidgets() → s` | `widgets/catalogue.json`, verbatim |
 | `ListPlaces() → as` | Canonical place ids |
+| `DescribePlaces() → s` | The same places as JSON, with a name for each. The extension's settings window offers these |
 | `SnapshotChanged(token, json)` | signal |
 | `PlacesChanged()` | signal: the saved places moved under you - subscribe again |
 
@@ -145,7 +146,9 @@ testing from.
  "in_window_actors": true, "on_all_workspaces": true, "rect": "734x568+66+32"}
 ```
 
-Window type 2 is `Meta.WindowType.DOCK`. The window is out of alt-tab
+Window type 2 is `Meta.WindowType.DOCK`, which is what the extension asked for
+when this was recorded. It asks for a desktop window now, for the reason in
+section 3 below, and the probe's default mode is `desktop` to match. The window is out of alt-tab
 (`in_tab_list: false`) and still composited (`in_window_actors: true`) - hidden
 from the window list rather than from the user.
 
@@ -192,7 +195,7 @@ the app uses the compositor's fd rather than the socket flatpak bind-mounts.
 The host binary case is strictly easier - no bwrap, no env filter - so it is
 covered a fortiori and was not run separately.
 
-### 3. `make_dock()` replaces DING's title-parsing hack
+### 3. `make_desktop()` replaces DING's title-parsing hack
 
 DING encodes its flags **in the window title** - `@!B` for bottom, `D` for all
 desktops, `H` to hide from the window list - and re-parses the title on every
@@ -204,8 +207,11 @@ mutter 14 exposes exactly six methods on `MetaWaylandClient`:
 hide_from_window_list  make_desktop  make_dock  owns_window  show_in_window_list  spawnv
 ```
 
-`make_dock()` gets `on_all_workspaces` and exclusion from the overview by
-construction, which is most of what the title flags were emulating. Climat's
+`make_desktop()` gets `on_all_workspaces` and exclusion from the overview by
+construction, which is most of what the title flags were emulating.
+`make_dock()` gets those two as well, but on Wayland a dock shares a layer with
+ordinary windows, so one click on a tile raised all of them over the work. A
+desktop window stays under every other window. Climat's
 extension uses it - `packaging/gnome-shell/climat@JowiAoun.github.io/extension.js`
 - and nothing we send a widget travels through a window title.
 
@@ -507,7 +513,7 @@ compositor rather than a build option.
 | Protocol | none - mutter exposes no such thing | `zwlr_layer_shell_v1` |
 | What ships | ~600 lines of GJS, separately, from extensions.gnome.org | nothing extra |
 | Identity | an inherited socket fd, so we must be *spawned* | an ordinary Wayland client |
-| Placement | `make_dock()` + `lower()` + saved geometry | `--anchor`, `--margin`, `--layer` |
+| Placement | `make_desktop()` + `lower()` + saved geometry | `--anchor`, `--margin`, `--layer` |
 | Measured on | GNOME Shell 46, by hand | headless wlroots, in CI |
 
 Both draw the same tiles from the same binary. The GNOME column is the
