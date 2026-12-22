@@ -35,7 +35,6 @@ values could be written into it.
 | `state` | a verdict - a trend direction, a good/caution/poor band |
 | `glyph` | the paints a weather glyph is drawn in |
 | `badge` | the day/night disc behind a glyph |
-| `scaffold` | deliberately off-palette: something not built yet |
 
 `metric`, `type`, `motion` and `scale` are theme-invariant - a 14 px radius is
 14 px in any palette - so they are not roles and are read as before.
@@ -780,7 +779,7 @@ reviewing a layout the app never renders.
 
 | Class | From | Shell |
 |---|---|---|
-| `mobile` | 0 | `MobileShell` - five tabs under a bottom nav, one column |
+| `mobile` | 0 | `MobileShell` - four tabs under a bottom nav, one column |
 | `tablet` | 600 | `MobileShell`, two columns past 720 px of content, a rail in landscape |
 | `desktop` | 1024 | `WeatherPage` - four sections in one scrolling column |
 
@@ -788,7 +787,7 @@ reviewing a layout the app never renders.
 in the app knows which one is running. `--viewport <id>` pins a class and
 resizes to match; it is a review convenience, not a mode.
 
-**Tablet is not a third layout**, and that survived the tablet work. The five
+**Tablet is not a third layout**, and that survived the tablet work. The four
 destinations, the cards and the pages are the phone's; what a tablet has is more
 room, and what the room buys is answered by two functions beside
 `usesMobileShell()` rather than by it:
@@ -798,7 +797,7 @@ room, and what the room buys is answered by two functions beside
 | how many columns | `contentColumns(cls, usableWidth)` | 2 for a tablet with ≥ 720 px of content, else 1 |
 | where navigation lives | `navStyle(cls, w, h)` | `rail` for a tablet ≥ 900 px and wider than tall, else `bottom` |
 
-Keeping them separate is the point: `usesMobileShell` means "the five-tab
+Keeping them separate is the point: `usesMobileShell` means "the four-tab
 shell", and folding either arrangement into it would make the answer to *which
 shell* depend on how wide the window happened to be when a page was loaded.
 

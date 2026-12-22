@@ -196,12 +196,12 @@ Window {
     }
 
     // The app itself. Two shells, one product: `WeatherPage` is the desktop's
-    // single scrolling column, `MobileShell` is the phone's five tabs under a
+    // single scrolling column, `MobileShell` is the phone's four tabs under a
     // nav bar, and which one runs is a function of the window width and nothing
     // else - there is no "mobile build".
     //
     // A Loader rather than both in the tree with one hidden. Keeping both would
-    // build five phone screens on every desktop launch to show none of them.
+    // build four phone screens on every desktop launch to show none of them.
     Loader {
         id: shellLoader
         anchors.fill: parent

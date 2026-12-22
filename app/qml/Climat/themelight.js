@@ -312,11 +312,6 @@ var badge = {
     nightBottom: "#16265c"
 };
 
-var scaffold = {
-    ink:    "#6b7794",
-    stroke: "#8fa6c0d8"
-};
-
 // ---- severity ----------------------------------------------------------------
 //
 // The one group in this file where the hue itself has to move, not just its

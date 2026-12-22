@@ -146,7 +146,7 @@ check it) and stronger in another, since it names the source revision.
 
 | | |
 |---|---|
-| **Desktop:** one scrolling column, the chart card open on Overview <br> ![](docs/images/desktop.png) | **Phone:** five destinations under a nav bar <br> ![](docs/images/phone.png) |
+| **Desktop:** one scrolling column, the chart card open on Overview <br> ![](docs/images/desktop.png) | **Phone:** four destinations under a nav bar <br> ![](docs/images/phone.png) |
 | **Tablet:** two content columns, bottom bar <br> ![](docs/images/tablet.png) | **Tablet, turned:** the nav becomes a left rail <br> ![](docs/images/tablet-landscape.png) |
 
 **Desktop widgets:** six of the ten. On GNOME a shell extension launches

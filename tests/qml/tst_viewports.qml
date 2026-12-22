@@ -42,7 +42,7 @@ TestCase {
     // The tablet runs the phone's shell. This is the assertion that stops
     // somebody "fixing" the tablet by giving it the desktop page - which is a
     // reasonable-sounding change that would drop the bottom nav on an 834 px
-    // screen and leave no way to reach four of the five sections.
+    // screen and leave no way to reach three of the four sections.
     function test_tabletRunsTheMobileShell() {
         verify(Viewports.usesMobileShell("mobile"))
         verify(Viewports.usesMobileShell("tablet"))

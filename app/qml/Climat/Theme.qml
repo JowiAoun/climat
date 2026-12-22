@@ -161,7 +161,7 @@ QtObject {
     // one line of bookkeeping, and a new token is not.
     readonly property var colorRoles: [
         "page", "surface", "ink", "line", "accent",
-        "control", "overlay", "state", "glyph", "badge", "scaffold"
+        "control", "overlay", "state", "glyph", "badge"
     ]
 
     // ---- what each token owes its background --------------------------------
@@ -210,8 +210,7 @@ QtObject {
         "overlay":  { duty: "incidental", on: "surface.base" },
         "state":    { duty: "essential",  on: "surface.base" },
         "glyph":    { duty: "essential",  on: "surface.base" },
-        "badge":    { duty: "essential",  on: "surface.base" },
-        "scaffold": { duty: "essential",  on: "surface.base" }
+        "badge":    { duty: "essential",  on: "surface.base" }
     })
 
     // Only the tokens that differ from their role's default need a line here,
@@ -305,11 +304,7 @@ QtObject {
         "badge.dayTop":      { duty: "incidental" },
         "badge.dayBottom":   { duty: "incidental" },
         "badge.nightTop":    { duty: "incidental" },
-        "badge.nightBottom": { duty: "incidental" },
-
-        // The map placeholder's linework is a frame around the label, not the
-        // label.
-        "scaffold.stroke":   { duty: "incidental" }
+        "badge.nightBottom": { duty: "incidental" }
     })
 
     // The two above, merged, for one token. Returns `{ duty, on, pair }` with
@@ -584,18 +579,6 @@ QtObject {
         readonly property string nightBottom: src.nightBottom
     }
     readonly property BadgeTokens badge: BadgeTokens { src: theme.isLight ? LightTokens.badge : Tokens.badge }
-
-    // Deliberately off-palette: something not built yet.
-    component ScaffoldTokens: QtObject {
-        // The group's values for the active scheme, handed in rather than
-        // looked up: an inline component cannot see the enclosing file's id,
-        // so the choice is made once at the instantiation below.
-        required property var src
-
-        readonly property string ink:    src.ink
-        readonly property string stroke: src.stroke
-    }
-    readonly property ScaffoldTokens scaffold: ScaffoldTokens { src: theme.isLight ? LightTokens.scaffold : Tokens.scaffold }
 
     // ---- precipitation -----------------------------------------------------
     // Three tokens and three tables in one group. `edge`, `splash` and `flash`

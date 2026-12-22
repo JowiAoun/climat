@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Jowi Aoun
 // SPDX-License-Identifier: GPL-3.0-or-later
-// The five destinations of the mobile shell.
+// The four destinations of the mobile shell.
 //
 // One list, read by two things that must not disagree: `ShellNav` draws it,
 // and `MobileShell` loads `page` for whichever id is current. Same argument as
@@ -10,14 +10,16 @@
 //
 // The order is the reference's and it is a claim about how often each is
 // wanted: today, then the rest of today, then the rest of the month, then the
-// map, then the settings you touch twice a year.
+// settings you touch twice a year.
+//
+// `forecast` marks a page that is nothing without one. MobileShell shows its
+// empty state over those and leaves the others working.
 .pragma library
 
 var list = [
-    { id: "today",   label: "Today",   glyph: "today",   page: "MobileTodayPage.qml" },
-    { id: "hourly",  label: "Hourly",  glyph: "hourly",  page: "MobileHourlyPage.qml" },
-    { id: "monthly", label: "Monthly", glyph: "monthly", page: "MobileMonthlyPage.qml" },
-    { id: "maps",    label: "Maps",    glyph: "maps",    page: "MobileMapsPage.qml" },
+    { id: "today",   label: "Today",   glyph: "today",   page: "MobileTodayPage.qml", forecast: true },
+    { id: "hourly",  label: "Hourly",  glyph: "hourly",  page: "MobileHourlyPage.qml", forecast: true },
+    { id: "monthly", label: "Monthly", glyph: "monthly", page: "MobileMonthlyPage.qml", forecast: true },
     { id: "me",      label: "Me",      glyph: "me",      page: "MobileMePage.qml" }
 ];
 

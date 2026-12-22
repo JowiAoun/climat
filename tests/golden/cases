@@ -75,12 +75,11 @@ desktop-preferences-light|app|1340x900|--scheme light --poke prefs=1
 
 # ---- the phone --------------------------------------------------------------
 # Every tab, because MobileShell destroys and rebuilds a page on each change and
-# four of the five are reachable no other way in a capture.
+# three of the four are reachable no other way in a capture.
 mobile-today|app|390x844|--scheme dark --viewport mobile
 mobile-today-light|app|390x844|--scheme light --viewport mobile
 mobile-hourly|app|390x844|--scheme dark --viewport mobile --tab hourly
 mobile-monthly|app|390x844|--scheme dark --viewport mobile --tab monthly
-mobile-maps|app|390x844|--scheme dark --viewport mobile --tab maps
 mobile-me|app|390x844|--scheme dark --viewport mobile --tab me
 mobile-me-light|app|390x844|--scheme light --viewport mobile --tab me
 mobile-night|app|390x844|--scheme dark --viewport mobile --sky night
@@ -125,7 +124,7 @@ alert-mobile-light|app|390x844|--scheme light --viewport mobile --fixture seattl
 
 # All five CAP grades side by side, plus the three states that are about the app
 # rather than the weather. This is the image that catches a severity colour
-# drifting, and it is the only place four of the five grades appear at all.
+# drifting, and it is the only place three of the four grades appear at all.
 gallery-alerts|gallery|1400x1250|--scheme dark Banner
 gallery-alerts-light|gallery|1400x1250|--scheme light Banner
 gallery-severity-glyph|gallery|900x300|--scheme dark "Severity glyph"

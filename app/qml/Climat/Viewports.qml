@@ -99,7 +99,7 @@ QtObject {
     //
     // What the room buys is answered by the two functions below rather than
     // here, and keeping them separate is the point. `usesMobileShell` means
-    // "the five-tab shell"; a tablet that gained a second column and a side
+    // "the four-tab shell"; a tablet that gained a second column and a side
     // rail is still that shell, and folding either arrangement into this
     // predicate would make the answer to "which shell" depend on how wide the
     // window happens to be at the moment a page is loaded.
@@ -153,7 +153,7 @@ QtObject {
 
     // Which side navigation lives on.
     //
-    //   "bottom"  the five-tab bar under the content. Every phone, and a
+    //   "bottom"  the four-tab bar under the content. Every phone, and a
     //             tablet held upright.
     //   "rail"    a vertical strip down the left. A tablet in landscape: five
     //             targets spread across 1112 px is a row a thumb cannot cross

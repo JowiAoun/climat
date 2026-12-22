@@ -58,7 +58,7 @@ TestCase {
     //
     // It also makes the hidden things genuinely hidden, which is the other half:
     // a card with no link really does have no link target, and the nav rail's
-    // five cells really are absent while the bar is the one being drawn.
+    // four cells really are absent while the bar is the one being drawn.
     Window {
         id: host
         width: 390
@@ -109,7 +109,7 @@ TestCase {
     }
 
     // The scan itself, pinned against a component whose target count is a fact
-    // about the design rather than an accident of layout: the nav has five
+    // about the design rather than an accident of layout: the nav has four
     // destinations and each one is a whole cell.
     //
     // Without this, a Qt release that renamed `gesturePolicy` or `containsMouse`
@@ -123,7 +123,7 @@ TestCase {
 
         scanner.subject = nav
         scanner.rescan()
-        compare(scanner.targets.length, 5,
+        compare(scanner.targets.length, 4,
                 "expected one target per destination, got " + scanner.targets.length)
         compare(scanner.targets[0].kind, "TapHandler")
 

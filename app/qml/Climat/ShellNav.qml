@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Jowi Aoun
 // SPDX-License-Identifier: GPL-3.0-or-later
-// The mobile shell's navigation: five destinations from mobiletabs.js, one
+// The mobile shell's navigation: four destinations from mobiletabs.js, one
 // selected, along the bottom of a phone and down the left of a landscape
 // tablet.
 //
@@ -227,7 +227,11 @@ Item {
             // The whole cell is the target, not the pill. A 30 px pill is
             // under every thumb-size guideline there is, and the label
             // below it is part of what the reader is aiming at.
-            TapHandler {
+            TouchTarget {
+                label: cell.modelData.label
+                role: Accessible.PageTab
+                checked: cell.isCurrent
+                pressFeedback: false
                 onTapped: root.selected(cell.modelData.id)
             }
         }

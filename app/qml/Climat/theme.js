@@ -44,7 +44,6 @@
 //   state      a verdict - a trend direction, a good/caution/poor band
 //   glyph      the paints a weather glyph is drawn in
 //   badge      the day/night disc behind a glyph
-//   scaffold   deliberately off-palette: something not built yet
 //
 // `metric`, `type`, `motion` and `scale` are theme-invariant - a 14 px radius is
 // 14 px in any palette - so they are not roles and did not move.
@@ -350,16 +349,6 @@ var badge = {
     // is the harder one for a pale ink.
     nightTop:    "#2f4d96",
     nightBottom: "#16265c"
-};
-
-// ---- scaffold ----------------------------------------------------------------
-// Something the app has not built yet, drawn so it cannot be mistaken for
-// something it has. Deliberately off-palette: the map placeholder must read as
-// scaffolding at a glance, and a placeholder in the house colours reads as a
-// finished screen with no content.
-var scaffold = {
-    ink:    "#8f9dbb",
-    stroke: "#4d6a8fd8"
 };
 
 // ---- severity ----------------------------------------------------------------

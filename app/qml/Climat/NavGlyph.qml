@@ -22,7 +22,7 @@ import QtQuick.Shapes
 Item {
     id: root
 
-    property string kind: "today"   // today | hourly | monthly | maps | me
+    property string kind: "today"   // today | hourly | monthly | me
     property real glyphSize: 22
     property color tint: Theme.control.navGlyph
 
@@ -58,15 +58,6 @@ Item {
         + " A " + p(8.4, 8.4) + " 0 1 1 " + p(11.99, 3.6) + " Z"
         + " M " + p(12, 7.4) + " L " + p(12, 12.4) + " L " + p(15.8, 14.6)
 
-    // A folded paper map: three panels, alternating up and down, with the two
-    // folds drawn. The zigzag is what makes it a map rather than a page.
-    readonly property string mapsPath:
-          "M " + p(3.2, 6.6) + " L " + p(9, 4.2) + " L " + p(15, 7.2)
-        + " L " + p(20.8, 4.8) + " L " + p(20.8, 17.4) + " L " + p(15, 19.8)
-        + " L " + p(9, 16.8) + " L " + p(3.2, 19.2) + " Z"
-        + " M " + p(9, 4.2) + " L " + p(9, 16.8)
-        + " M " + p(15, 7.2) + " L " + p(15, 19.8)
-
     readonly property string mePath:
           "M " + p(12, 4.6)
         + " A " + p(3.8, 3.8) + " 0 1 1 " + p(11.99, 4.6) + " Z"
@@ -76,7 +67,6 @@ Item {
 
     readonly property string outline:
         kind === "hourly" ? clockPath
-      : kind === "maps"   ? mapsPath
       : kind === "me"     ? mePath
       : calendarPath
 

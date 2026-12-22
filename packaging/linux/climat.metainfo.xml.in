@@ -18,9 +18,7 @@
 
   It describes what the app does today, not what docs/06-roadmap.md says it
   will do. There is no radar here and no model comparison, because neither is
-  built: the maps tab renders a deliberate scaffold (see `scaffold` in
-  app/qml/Climat/theme.js, which exists so a placeholder cannot be mistaken for
-  a finished screen). A store listing is the one place where describing the
+  built. A store listing is the one place where describing the
   plan instead of the product is indistinguishable from lying, so when those
   land they get added here and not before.
 

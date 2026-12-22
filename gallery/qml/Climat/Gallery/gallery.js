@@ -289,9 +289,7 @@ var groups = [
             { name: "Hourly screen", file: "MobileHourlyPage.qml", fills: true,
               blurb: "The desktop's chart card at 40 px columns and a shorter plot, with the ten metric pills replaced by one button." },
             { name: "Monthly screen", file: "MobileMonthlyPage.qml", fills: true,
-              blurb: "A month of forecasts, four days to a row rather than seven." },
-            { name: "Maps screen", file: "MobileMapsPage.qml", fills: true,
-              blurb: "The placeholder. There is no map component; this says so in a way a screenshot cannot hide." },
+              blurb: "The weeks there is a forecast for, on a calendar." },
             { name: "Me screen", file: "MobileMePage.qml", fills: true,
               blurb: "Units, places and attribution. The one screen here that is a proposal rather than a rebuild." }
         ]
@@ -303,17 +301,17 @@ var groups = [
               blurb: "The only persistent chrome the phone has, and the only thing on it allowed to be more opaque than a wash. A landscape tablet stands it on end.",
               variants: [
                   { label: "today", props: { currentId: "today" } },
-                  { label: "maps",  props: { currentId: "maps" } },
+                  { label: "monthly", props: { currentId: "monthly" } },
                   { label: "me",    props: { currentId: "me" } }
               ] },
             // The same file on its side. Its own entry rather than two more
             // variants of the one above, because a stage is declared per entry
             // and a 76x620 rail beside a 390x70 bar is not one stage.
             { name: "Nav rail", file: "ShellNav.qml", stage: { w: 76, h: 620 },
-              blurb: "A landscape tablet's navigation. Five targets across 1112 px is a row a thumb cannot cross, so they stand up instead.",
+              blurb: "A landscape tablet's navigation. Four targets across 1112 px is a row a thumb cannot cross, so they stand up instead.",
               variants: [
                   { label: "today", props: { currentId: "today", orientation: Qt.Vertical } },
-                  { label: "maps",  props: { currentId: "maps",  orientation: Qt.Vertical } }
+                  { label: "monthly", props: { currentId: "monthly", orientation: Qt.Vertical } }
               ] },
             { name: "Mobile card", file: "MobileCard.qml", stage: { w: 362, h: 0 },
               blurb: "The shell the phone's cards are built in. Unlike DetailCard it grows to its body, because on a phone a card is as tall as what is in it.",
@@ -359,16 +357,13 @@ var groups = [
                   { label: "open",   props: { currentId: "wind",     open: true } }
               ] },
             { name: "Calendar", file: "MobileCalendar.qml", stage: { w: 330, h: 0 },
-              blurb: "Four columns, not seven. A forecast is scanned for warm stretches, not looked up by weekday." },
-            { name: "Map placeholder", file: "MapPlaceholder.qml", stage: { w: 362, h: 520 },
-              blurb: "Deliberately off-palette and deliberately ugly. A tasteful empty state is what a finished screen with no data looks like." },
+              blurb: "One column a weekday, and only the weeks that have a forecast in them." },
             { name: "Nav glyph", file: "NavGlyph.qml",
-              blurb: "Outlines, not fills: at 22 px in a row of five, the silhouette is all there is to tell them apart.",
+              blurb: "Outlines, not fills: at 22 px in a row of four, the silhouette is all there is to tell them apart.",
               variants: [
                   { label: "today",   props: { kind: "today",   glyphSize: 30 } },
                   { label: "hourly",  props: { kind: "hourly",  glyphSize: 30 } },
                   { label: "monthly", props: { kind: "monthly", glyphSize: 30 } },
-                  { label: "maps",    props: { kind: "maps",    glyphSize: 30 } },
                   { label: "me",      props: { kind: "me",      glyphSize: 30 } }
               ] }
         ]
