@@ -769,6 +769,9 @@ jobs:
           pattern: '{deb,flatpak,appimage,windows,android}'
           path: incoming
 
+      - name: Version
+        run: bash scripts/release-version.sh >> "$GITHUB_ENV"
+
       - name: Gather
         run: |
           mkdir -p dist
@@ -778,6 +781,9 @@ jobs:
                -o -name '*.aab' -o -name '*.apk' -o -name 'LICENSE-OpenSSL.txt' \) \
             -exec mv {} dist/ \;
           mv meta/* dist/
+          # Plain JavaScript, so it is packed here and not built anywhere.
+          python3 scripts/extension-pack.py \
+            "dist/climat-$CLIMAT_RELEASE_VERSION-gnome-extension.zip"
           ls -la dist
 
       # No silent gaps. If an artefact did not arrive, the release notes say so
@@ -788,7 +794,8 @@ jobs:
           {
             echo "### Artefacts"
             echo
-            for want in .deb .flatpak .AppImage .msi .zip .aab .apk; do
+            for want in .deb .flatpak .AppImage .msi -windows-x64.zip .aab .apk \
+                        -gnome-extension.zip; do
               if ls dist/*"$want" > /dev/null 2>&1; then
                 echo "- \`$want\` - built"
               else

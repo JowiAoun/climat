@@ -127,6 +127,22 @@ It declares `libqt6core6t64 (>= 6.8.2)` and apt will refuse to install it on
 anything older. That is the intended behaviour: a package that installed and
 then would not start is worse than one that says why.
 
+**The desktop widgets** come with either one. On KDE, Sway, Hyprland and other
+wlroots desktops, open "Climat widgets" from the application menu. On GNOME 45
+or newer:
+
+1. Download the extension from the same release page, and install it:
+
+   <!-- x-release-please-start-version -->
+   ```sh
+   gnome-extensions install ./climat-0.1.0-gnome-extension.zip
+   ```
+   <!-- x-release-please-end -->
+
+2. Log out and back in.
+3. Run `gnome-extensions enable climat@JowiAoun.github.io`. Its settings are in
+   the Extensions app.
+
 ### Windows
 
 Download the `.msi` and run it. It installs per-user, so it needs no

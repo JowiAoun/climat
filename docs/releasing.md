@@ -97,6 +97,7 @@ the worst moment to notice it.
 | `climat-X.Y.Z-windows-x64.msi` | WiX 5 on `windows-latest` | started by the workflow before it is packed, not yet installed by a person |
 | `climat-X.Y.Z-windows-x64.zip` | `Compress-Archive` on the staged install | built since 2026-09-30 |
 | `climat-X.Y.Z-x86_64.AppImage` | `linuxdeploy` on `ubuntu-22.04` | started by the workflow, not yet used by a person |
+| `climat-X.Y.Z-gnome-extension.zip` | `scripts/extension-pack.py` | run in five GNOME versions by `scripts/extension-tour.sh` |
 | `climat-X.Y.Z-android-arm64-v8a.aab` | Qt 6.11.1 for Android, NDK 27.2 | signed with the upload key in the secrets, which are set |
 | `climat-X.Y.Z-android-arm64-v8a.apk` | same build | for a phone on a cable, or F-Droid |
 | `LICENSE-OpenSSL.txt` | `scripts/android-openssl.sh` | the Android package carries OpenSSL |
