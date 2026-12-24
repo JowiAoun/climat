@@ -11,17 +11,12 @@
 #
 # Play's rules for a phone screenshot: PNG without alpha or JPEG, every side
 # between 320 and 3840 px, and the long side no more than twice the short one.
-# 540 by 960 is 9:16 and inside both limits. Raw frames, no bezel:
+# To be shown outside its own page, a listing also needs at least four of them
+# with a short side of 1080 px or more. So a page 540 px wide is drawn at twice
+# the size, which is also what a phone does with it. Raw frames, no bezel:
 # scripts/shots.sh explains why a store rejects a composite.
 #
-# One times, not two, and not because two would not fit the rules. The
-# software renderer every headless capture in this tree runs on draws a
-# layered Flickable wrongly at any scale factor above one - the phone page
-# comes out scrolled to its end with its chart and its day glyphs missing -
-# and a store picture of that would be a picture of the capture tool. The
-# same page on a phone's GPU is right; docs/known-gaps.md has the
-# measurement. So these are the pixels the golden images already vouch for,
-# and a phone shows the store a sharper copy of the same thing.
+# They are drawn through OpenGL, as on a phone: scripts/gl-screen.sh.
 #
 # The same pinned environment as scripts/shots.sh and scripts/golden.sh, read
 # out of scripts/capture-env.sh so that it stays the same: a fixture at a frozen
@@ -31,6 +26,10 @@ set -euo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 root="$(cd "$here/.." && pwd)"
+if [ -z "${CLIMAT_GL_SCREEN:-}" ]; then
+  exec "$here/gl-screen.sh" "$here/play-shots.sh" "$@"
+fi
+
 build_dir="${CLIMAT_BUILD_DIR:-$root/build/dev}"
 binary="$build_dir/app/climat"
 images_dir="$root/packaging/android/play/screenshots"
@@ -42,6 +41,7 @@ fi
 
 # shellcheck source=scripts/capture-env.sh
 . "$here/capture-env.sh"
+export QT_SCALE_FACTOR=2
 
 scratch="$(mktemp -d)"
 trap 'rm -rf "$scratch"' EXIT
@@ -69,7 +69,7 @@ render_all() {
     name="${entry%%|*}"
     args="${entry#*|}"
     # shellcheck disable=SC2086
-    "$binary" --viewport mobile --size 540x960 $args --grab "$dest/$name.png" > /dev/null
+    timeout 60 "$binary" --viewport mobile --size 540x960 $args --grab "$dest/$name.png" > /dev/null
     printf 'play-shots: %-18s %s bytes\n' "$name.png" "$(wc -c < "$dest/$name.png")"
   done
 }

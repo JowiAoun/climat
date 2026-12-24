@@ -43,6 +43,11 @@ set -euo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 root="$(cd "$here/.." && pwd)"
 
+# Drawn through OpenGL, as on a reader's machine: scripts/gl-screen.sh.
+if [ -z "${CLIMAT_GL_SCREEN:-}" ]; then
+  exec "$here/gl-screen.sh" "$here/store-shots.sh" "$@"
+fi
+
 build_dir="${CLIMAT_BUILD_DIR:-$root/build/dev}"
 binary="$build_dir/app/climat"
 metainfo="$root/packaging/linux/climat.metainfo.xml.in"
@@ -112,6 +117,7 @@ done
 
 # shellcheck source=scripts/capture-env.sh
 . "$here/capture-env.sh"
+export QT_SCALE_FACTOR=2
 
 scratch="$(mktemp -d)"
 trap 'rm -rf "$scratch"' EXIT
@@ -126,7 +132,7 @@ for recipe in "${recipes[@]}"; do
   name="${recipe%%|*}"
   args="${recipe#*|}"
   # shellcheck disable=SC2086  # the recipe is a word list on purpose
-  "$binary" $args --grab "$out/$name.png" > /dev/null
+  timeout 60 "$binary" $args --grab "$out/$name.png" > /dev/null
   printf 'store-shots: %-16s %s bytes\n' "$name.png" "$(wc -c < "$out/$name.png")"
 done
 

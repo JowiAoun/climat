@@ -31,6 +31,11 @@ set -euo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 root="$(cd "$here/.." && pwd)"
 
+# Drawn through OpenGL, as on a reader's machine: scripts/gl-screen.sh.
+if [ -z "${CLIMAT_GL_SCREEN:-}" ]; then
+  exec "$here/gl-screen.sh" "$here/shots.sh" "$@"
+fi
+
 build_dir="${CLIMAT_BUILD_DIR:-$root/build/dev}"
 binary="$build_dir/gallery/climat-gallery"
 widget_binary="$build_dir/widgets/climat-widget"
@@ -63,6 +68,9 @@ fi
 # 2026-09-14 on: see scripts/capture-env.sh.
 # shellcheck source=scripts/capture-env.sh
 . "$here/capture-env.sh"
+
+# Twice the size, for the screens most people read a README on.
+export QT_SCALE_FACTOR=2
 
 # And the developer's own settings kept out of it, which scripts/golden.sh has
 # always done and this script did not. Units are a QSettings value: somebody who
@@ -132,11 +140,11 @@ widget_args=(
 render_all() {
   local dest="$1"
   for shot in "${shots[@]}"; do
-    "$binary" --shot "$shot" --grab "$dest/$shot.png" > /dev/null
+    timeout 60 "$binary" --shot "$shot" --grab "$dest/$shot.png" > /dev/null
     printf 'shots: %-18s %s bytes\n' "$shot.png" "$(wc -c < "$dest/$shot.png")"
   done
 
-  "$widget_binary" "${widget_args[@]}" --grab "$dest/widgets.png" > /dev/null
+  timeout 60 "$widget_binary" "${widget_args[@]}" --grab "$dest/widgets.png" > /dev/null
   printf 'shots: %-18s %s bytes\n' "widgets.png" "$(wc -c < "$dest/widgets.png")"
 }
 

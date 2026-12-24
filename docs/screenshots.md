@@ -90,6 +90,14 @@ moves with the branch. The URLs are declared in
 repository and the URLs in the tree agree on a name - `scripts/check-urls.sh` is
 what refuses a release that would publish them broken.
 
+## How the last two are drawn
+
+The golden images use the painter Qt Quick has for a machine with no graphics
+card. The showcase and store pictures, and the Google Play ones from
+`scripts/play-shots.sh`, go through OpenGL at twice the size, which is what a
+reader's own screen shows. `scripts/gl-screen.sh` gives them a screen to do it
+on. It needs no graphics card, and it fetches Mesa (about 850 MB) the first time.
+
 ## Determinism, for all three
 
 Every profile captures against a **fixture at a frozen clock**, never live data

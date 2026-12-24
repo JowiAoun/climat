@@ -28,7 +28,7 @@ is typed into the Console once.
 | Contains ads | No |
 | App icon | `packaging/icons/climat-512.png` |
 | Feature graphic | `feature-graphic.png` (1024 by 500) |
-| Phone screenshots | `screenshots/01-today.png` to `06-hourly-light.png` (540 by 960) |
+| Phone screenshots | `screenshots/01-today.png` to `06-hourly-light.png` (1080 by 1920) |
 | Privacy policy | https://jowiaoun.github.io/climat/privacy-policy/ |
 | Contact email | an address that receives mail, typed into the Console |
 | Website | https://github.com/JowiAoun/climat |

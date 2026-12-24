@@ -49,6 +49,10 @@ constexpr int film = 900;
 // and CI drew them a level apart on 510 pixels depending on which runner it got.
 // qUnpremultiply() is integer arithmetic and gives the same answer on any CPU.
 // An opaque pixel comes through untouched, so every other image is unchanged.
+//
+// A picture drawn through OpenGL has an alpha channel even when nothing in it is
+// see-through. Google Play refuses a screenshot that has one, so it is left out
+// when no pixel needs it.
 QImage straightAlpha(const QImage &grabbed)
 {
     if (!grabbed.hasAlphaChannel())
@@ -57,12 +61,15 @@ QImage straightAlpha(const QImage &grabbed)
     QImage image = grabbed.convertToFormat(QImage::Format_ARGB32_Premultiplied);
     if (!image.reinterpretAsFormat(QImage::Format_ARGB32))
         return grabbed;
+    bool opaque = true;
     for (int y = 0; y < image.height(); ++y) {
         auto *line = reinterpret_cast<QRgb *>(image.scanLine(y));
-        for (int x = 0; x < image.width(); ++x)
+        for (int x = 0; x < image.width(); ++x) {
+            opaque = opaque && qAlpha(line[x]) == 255;
             line[x] = qUnpremultiply(line[x]);
+        }
     }
-    return image;
+    return opaque ? image.convertToFormat(QImage::Format_RGB32) : image;
 }
 
 } // namespace

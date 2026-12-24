@@ -34,7 +34,17 @@
 # Software rasterisation, so the picture does not depend on whose GPU took it.
 # `unset` rather than a value for the three backend switches: any of them
 # arriving from the environment would override the platform chosen here.
-export QT_QPA_PLATFORM=offscreen
+#
+# Offscreen there is no OpenGL, and Qt Quick draws with its own painter. On the
+# screen scripts/gl-screen.sh makes there is, which is how a reader's machine
+# draws. The golden images use the first and the pictures people look at use the
+# second.
+if [ -n "${CLIMAT_GL_SCREEN:-}" ]; then
+  export QT_QPA_PLATFORM=wayland
+  export QT_WAYLAND_DISABLE_WINDOWDECORATION=1
+else
+  export QT_QPA_PLATFORM=offscreen
+fi
 export LIBGL_ALWAYS_SOFTWARE=1
 export GALLIUM_DRIVER=llvmpipe
 unset QT_QUICK_BACKEND QSG_RHI_BACKEND QMLSCENE_DEVICE
@@ -50,6 +60,7 @@ export QSG_RENDER_LOOP=basic
 # One device pixel per logical pixel, whatever the machine thinks its display
 # is. An empty QT_SCREEN_SCALE_FACTORS is not the same as an unset one: it is
 # what stops a per-screen factor inherited from a desktop session applying.
+# A script that wants sharper pictures sets the first one again after this.
 export QT_SCALE_FACTOR=1
 export QT_ENABLE_HIGHDPI_SCALING=0
 export QT_SCREEN_SCALE_FACTORS=
