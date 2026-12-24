@@ -94,7 +94,7 @@ have() { command -v "$1" > /dev/null 2>&1; }
 # that `check` still gets one thing to run and the quoting stays readable. Both
 # are called through it by name, which is the indirection SC2329 cannot see.
 # shellcheck disable=SC2329
-run_shellcheck() { shellcheck --external-sources "$root"/scripts/*.sh; }
+run_shellcheck() { shellcheck --external-sources "$root"/scripts/*.sh "$root"/tests/shell/*/*.sh; }
 # shellcheck disable=SC2329
 run_lychee() { git ls-files '*.md' | xargs lychee --offline --no-progress --include-fragments; }
 

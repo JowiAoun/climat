@@ -354,7 +354,7 @@ jobs:
         run: nix develop --command reuse lint
 
       - name: shellcheck
-        run: nix develop --command shellcheck --external-sources scripts/*.sh
+        run: nix develop --command shellcheck --external-sources scripts/*.sh tests/shell/*/*.sh
 
       # The workflows themselves, which nothing else checks until they run.
       # That gap is worst exactly where it costs most: a release workflow is
@@ -413,11 +413,9 @@ jobs:
       # schema compiles --strict.
       #
       # gjs comes from apt rather than from the devshell, and the mutter typelib
-      # is absent on a runner - so the WaylandClient check SKIPS here and the
-      # script says so. That is the one assertion that needs a GNOME, and it is
-      # exactly why scripts/shell-probe.sh is a manual acceptance test: standing
-      # a shell up on a runner would test that stack rather than the one users
-      # have.
+      # is absent on a runner - so the script cannot ask mutter whether the
+      # calls exist, and says so. scripts/extension-tour.sh runs the extension in
+      # five real shells. It is not in CI because its images are 2 GB each.
       - name: install gjs
         run: sudo apt-get update && sudo apt-get install -y gjs
 
