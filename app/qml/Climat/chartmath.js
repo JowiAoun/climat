@@ -3,21 +3,12 @@
 // Path generation for the temperature curve.
 //
 // Paths are emitted as SVG path strings and handed to a single PathSvg element,
-// because QML's declarative path elements cannot be produced by a Repeater. The
-// production implementation moves this to a QQuickItem writing QSGGeometryNodes
-// (decision D3 in docs/03-tech-stack.md); the maths below is what it will port.
+// because QML's declarative path elements cannot be produced by a Repeater.
 .pragma library
 
 function clamp(v, lo, hi) { return v < lo ? lo : (v > hi ? hi : v); }
 
 function n(v) { return Math.round(v * 100) / 100; }
-
-function offsetY(pts, dy) {
-    var out = [];
-    for (var i = 0; i < pts.length; ++i)
-        out.push({ x: pts[i].x, y: pts[i].y + dy });
-    return out;
-}
 
 function reverse(pts) {
     var out = [];
@@ -26,20 +17,15 @@ function reverse(pts) {
     return out;
 }
 
-// Catmull-Rom spline emitted as cubic Béziers.
+// Catmull-Rom spline as cubic Béziers, one per pair of points: from `a` to `d`,
+// by way of `b` and `c`.
 //
 // Control-point y is clamped to the span of its own segment, which makes the
 // curve effectively monotone between samples. That matters here: an unclamped
 // spline overshoots on a flat-then-rising series and invents a dip the forecast
 // does not contain. A weather chart must not draw data that isn't there.
-function smooth(pts, startCmd) {
-    if (!pts || pts.length === 0)
-        return "";
-
-    var d = (startCmd || "M") + " " + n(pts[0].x) + " " + n(pts[0].y);
-    if (pts.length === 1)
-        return d;
-
+function segments(pts) {
+    var out = [];
     for (var i = 0; i < pts.length - 1; ++i) {
         var p0 = pts[i > 0 ? i - 1 : 0];
         var p1 = pts[i];
@@ -49,15 +35,26 @@ function smooth(pts, startCmd) {
         var lo = Math.min(p1.y, p2.y);
         var hi = Math.max(p1.y, p2.y);
 
-        var c1x = p1.x + (p2.x - p0.x) / 6;
-        var c1y = clamp(p1.y + (p2.y - p0.y) / 6, lo, hi);
-        var c2x = p2.x - (p3.x - p1.x) / 6;
-        var c2y = clamp(p2.y - (p3.y - p1.y) / 6, lo, hi);
-
-        d += " C " + n(c1x) + " " + n(c1y)
-           + " "   + n(c2x) + " " + n(c2y)
-           + " "   + n(p2.x) + " " + n(p2.y);
+        out.push({
+            a: p1,
+            b: { x: p1.x + (p2.x - p0.x) / 6, y: clamp(p1.y + (p2.y - p0.y) / 6, lo, hi) },
+            c: { x: p2.x - (p3.x - p1.x) / 6, y: clamp(p2.y - (p3.y - p1.y) / 6, lo, hi) },
+            d: p2
+        });
     }
+    return out;
+}
+
+function _point(p) { return " " + n(p.x) + " " + n(p.y); }
+
+function smooth(pts, startCmd) {
+    if (!pts || pts.length === 0)
+        return "";
+
+    var d = (startCmd || "M") + _point(pts[0]);
+    var curve = segments(pts);
+    for (var i = 0; i < curve.length; ++i)
+        d += " C" + _point(curve[i].b) + _point(curve[i].c) + _point(curve[i].d);
     return d;
 }
 
@@ -71,15 +68,65 @@ function areaPath(pts, baselineY) {
          + " Z";
 }
 
+// The direction from one point to another, one unit long.
+function _heading(from, to) {
+    var dx = to.x - from.x, dy = to.y - from.y;
+    var length = Math.sqrt(dx * dx + dy * dy);
+    return length > 0 ? { x: dx / length, y: dy / length } : { x: 1, y: 0 };
+}
+
+// A point of the curve, moved `by` to the left of the way it is going.
+//
+// Two segments can arrive at a point and leave it in different directions. It
+// moves along the middle of the two then, and a little further, so that the line
+// keeps its width around the corner.
+function _moved(p, arriving, leaving, by) {
+    var middle = _heading({ x: 0, y: 0 },
+                          { x: arriving.x + leaving.x, y: arriving.y + leaving.y });
+    var reach = by / Math.max(0.7, middle.x * leaving.x + middle.y * leaving.y);
+    return { x: p.x + middle.y * reach, y: p.y - middle.x * reach };
+}
+
+// The whole curve, moved the same way.
+function _beside(curve, by) {
+    var headings = curve.map(function (s) {
+        return { start: _heading(s.a, s.b), end: _heading(s.c, s.d) };
+    });
+
+    return curve.map(function (s, i) {
+        var h = headings[i];
+        var before = i > 0 ? headings[i - 1].end : h.start;
+        var after = i + 1 < curve.length ? headings[i + 1].start : h.end;
+        return {
+            a: _moved(s.a, before, h.start, by),
+            b: _moved(s.b, h.start, h.start, by),
+            c: _moved(s.c, h.end, h.end, by),
+            d: _moved(s.d, h.end, after, by)
+        };
+    });
+}
+
 // ShapePath can gradient-fill but not gradient-stroke, so the line is drawn as a
-// thin closed ribbon around the curve and filled with the same vertical gradient.
-// A pure vertical offset is accurate enough because temperature curves are shallow.
+// thin closed ribbon around the curve and filled with the same gradient.
+//
+// Its two sides are square to the direction of the curve. Straight above and
+// below it, a steep climb would come out as a hair.
 function ribbonPath(pts, halfWidth) {
     if (!pts || pts.length < 2)
         return "";
-    return smooth(offsetY(pts, -halfWidth), "M")
-         + " " + smooth(reverse(offsetY(pts, halfWidth)), "L")
-         + " Z";
+
+    var curve = segments(pts);
+    var near = _beside(curve, halfWidth);
+    var far = _beside(curve, -halfWidth);
+
+    var d = "M" + _point(near[0].a);
+    for (var i = 0; i < near.length; ++i)
+        d += " C" + _point(near[i].b) + _point(near[i].c) + _point(near[i].d);
+
+    d += " L" + _point(far[far.length - 1].d);
+    for (i = far.length - 1; i >= 0; --i)
+        d += " C" + _point(far[i].c) + _point(far[i].b) + _point(far[i].a);
+    return d + " Z";
 }
 
 // Horizontal value-axis gridlines, one subpath per tick.

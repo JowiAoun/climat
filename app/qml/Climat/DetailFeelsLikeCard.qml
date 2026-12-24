@@ -156,13 +156,14 @@ DetailCard {
                 clip: true
                 layer.enabled: true
 
+                // The gap. Warm where it has been measured, faint where it is
+                // still a forecast. SeriesArea.qml has why its renderer is the
+                // other one.
                 Shape {
                     width: chart.width
                     height: chart.height
-                    preferredRendererType: Shape.CurveRenderer
+                    preferredRendererType: Shape.GeometryRenderer
 
-                    // The gap. Warm where it has been measured, faint where it is
-                    // still a forecast.
                     ShapePath {
                         strokeColor: "transparent"
                         fillGradient: LinearGradient {
@@ -180,6 +181,12 @@ DetailCard {
                                   : ""
                         }
                     }
+                }
+
+                Shape {
+                    width: chart.width
+                    height: chart.height
+                    preferredRendererType: Shape.CurveRenderer
 
                     // The measured temperature: thin and quiet, it is the baseline
                     // of the comparison rather than the subject of the card.

@@ -86,13 +86,14 @@ DetailCard {
             clip: true
             layer.enabled: true
 
+            // Area under the curve, fading out downward so it reads as weight
+            // beneath the line rather than as a second shape. SeriesArea.qml has
+            // why its renderer is the other one.
             Shape {
                 width: viz.width
                 height: viz.height
-                preferredRendererType: Shape.CurveRenderer
+                preferredRendererType: Shape.GeometryRenderer
 
-                // Area under the curve, fading out downward so it reads as weight
-                // beneath the line rather than as a second shape.
                 ShapePath {
                     strokeColor: "transparent"
                     fillGradient: LinearGradient {
@@ -102,6 +103,12 @@ DetailCard {
                     }
                     PathSvg { path: ChartMath.areaPath(viz.pts, viz.lineBottom) }
                 }
+            }
+
+            Shape {
+                width: viz.width
+                height: viz.height
+                preferredRendererType: Shape.CurveRenderer
 
                 // The observed stretch, up to now.
                 ShapePath {

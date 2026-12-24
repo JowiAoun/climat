@@ -77,11 +77,16 @@ Item {
         return stop ? stop.p : (i / 11)
     }
 
+    // ---- filled area -----------------------------------------------------
+    //
+    // A Shape of its own, and not with the curve renderer. That one smooths the
+    // edge of every triangle it cuts the area into, and where a flat hour meets a
+    // slope it leaves a hairline inside the fill. The geometry renderer smooths
+    // nothing, which does not show here: the line is drawn over the edge.
     Shape {
         anchors.fill: parent
-        preferredRendererType: Shape.CurveRenderer
+        preferredRendererType: Shape.GeometryRenderer
 
-        // ---- filled area -------------------------------------------------
         ShapePath {
             strokeColor: "transparent"
             fillGradient: LinearGradient {
@@ -102,6 +107,11 @@ Item {
             }
             PathSvg { path: ChartMath.areaPath(root.drawnPoints, root.baselineY) }
         }
+    }
+
+    Shape {
+        anchors.fill: parent
+        preferredRendererType: Shape.CurveRenderer
 
         // ---- curve, as a gradient-fillable ribbon ------------------------
         ShapePath {
