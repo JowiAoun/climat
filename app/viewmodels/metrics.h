@@ -64,6 +64,9 @@ public:
 
     // The entry for an id, or the first entry. Never an empty map: a chart
     // handed one would bind `metric.min` to undefined and draw an axis of NaN.
+    //
+    // For a handler or a test. In a binding, look the id up in `list`: that one
+    // is a property, so the binding hears when a unit changes.
     [[nodiscard]] Q_INVOKABLE QVariantMap byId(const QString &id) const;
 
     // A `Data` series as the chart plots it, for one value and for a whole

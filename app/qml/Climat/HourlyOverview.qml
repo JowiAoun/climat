@@ -36,7 +36,11 @@ Item {
     // the card title and the series type all change in the single frame where
     // there is nothing on the plot to contradict them.
     property string shownMetricId: "overview"
-    readonly property var metric: Metrics.byId(shownMetricId)
+    // Looked up in the list, because a binding follows the properties it reads
+    // and Metrics.byId() is a method. Through that one the chart went on saying
+    // "km/h" when the reader changed to miles with the page open.
+    readonly property var metric:
+        Metrics.list.find(function(m) { return m.id === shownMetricId }) || Metrics.list[0]
     // The toggle is offered only where there is a second series to show. A
     // "Feels like" switch that redraws the temperature curve is a control that
     // lies about what it did, which is worse than one that is not there.
