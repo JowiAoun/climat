@@ -189,8 +189,11 @@ void WidgetOptions::parseCommandLine(QCoreApplication &app)
     if (parser.isSet(listOption)) {
         for (const QVariant &entry : catalogue) {
             const QVariantMap widget = entry.toMap();
-            std::printf("%-24s %s\n",
+            // Two spaces between columns, always. The GNOME extension's settings
+            // window splits on them.
+            std::printf("%-24s  %-20s  %s\n",
                         qPrintable(widget.value(QStringLiteral("id")).toString()),
+                        qPrintable(widget.value(QStringLiteral("title")).toString()),
                         qPrintable(widget.value(QStringLiteral("summary")).toString()));
         }
         std::exit(0);

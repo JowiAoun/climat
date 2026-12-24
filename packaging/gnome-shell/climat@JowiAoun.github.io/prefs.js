@@ -55,11 +55,12 @@ function catalogue() {
             .map(line => line.trimEnd())
             .filter(line => line !== '')
             .map(line => {
-                // `--list` prints "id" padded to a column, then the summary.
-                const cut = line.indexOf('  ');
-                return cut < 0
-                    ? {id: line, summary: ''}
-                    : {id: line.slice(0, cut).trim(), summary: line.slice(cut).trim()};
+                // Columns with at least two spaces between them: the id, the
+                // title and the summary. Climat 0.1.0 printed no title.
+                const columns = line.split(/ {2,}/);
+                const [id] = columns;
+                const summary = columns.length > 1 ? columns.at(-1) : '';
+                return {id, title: columns.length > 2 ? columns[1] : id, summary};
             });
     } catch (_e) {
         return [];
@@ -93,7 +94,7 @@ export default class ClimatPreferences extends ExtensionPreferences {
 
         const tiles = new Adw.PreferencesGroup({
             title: _('Tiles'),
-            description: _('Which widgets appear on the desktop, and in what order.'),
+            description: _('Which ones appear on the desktop.'),
         });
         page.add(tiles);
 
@@ -110,7 +111,7 @@ export default class ClimatPreferences extends ExtensionPreferences {
 
             for (const widget of known) {
                 const row = new Adw.SwitchRow({
-                    title: widget.id,
+                    title: widget.title,
                     subtitle: widget.summary,
                     active: enabled.has(widget.id),
                 });

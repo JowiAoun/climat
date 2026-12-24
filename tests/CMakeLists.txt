@@ -617,4 +617,12 @@ if(TARGET climat-widget)
         message(STATUS
             "climat: no nm found, so the widget host's link line is unchecked in this build.")
     endif()
+
+    # The settings window of the GNOME extension reads this: the id, the title
+    # and the summary, with at least two spaces between them.
+    add_test(NAME widget_list COMMAND climat-widget --list)
+    set_tests_properties(widget_list PROPERTIES
+        ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_FORCE_STDERR_LOGGING=1;LC_ALL=C.UTF-8;TZ=UTC"
+        PASS_REGULAR_EXPRESSION
+            "temperature-sparkline   *Temperature trend   *The next day")
 endif()
