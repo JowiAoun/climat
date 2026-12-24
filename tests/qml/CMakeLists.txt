@@ -59,8 +59,8 @@ foreach(climat_qml_test IN LISTS climat_qml_tests)
 
     add_test(NAME ${climat_qml_name} COMMAND tst_qml -input "${climat_qml_test}")
 
-    # Higher than the 60 s the engine tests get. qml_detailhover waits for real
-    # animations and takes most of a minute on its own.
+    # Higher than the 60 s the engine tests get, because some of these files wait
+    # for real animations.
     set_tests_properties(${climat_qml_name} PROPERTIES
         ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_QPA_PLATFORMTHEME=;QT_FORCE_STDERR_LOGGING=1;QT_SCALE_FACTOR=1;QT_ENABLE_HIGHDPI_SCALING=0;QT_FONT_DPI=96;LC_ALL=C.UTF-8;LANG=C.UTF-8;TZ=UTC;XDG_CONFIG_HOME=${climat_qml_home}/config;XDG_DATA_HOME=${climat_qml_home}/data;XDG_CACHE_HOME=${climat_qml_home}/cache"
         TIMEOUT 300

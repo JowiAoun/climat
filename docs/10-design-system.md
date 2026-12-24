@@ -425,8 +425,8 @@ fidgets; they were taken out again the same week.
 Reviewing it needs pixels rather than a contact sheet, because `--poke` does not
 carry a pointer. `tests/qml/tst_detailhover.qml` grabs the card at rest, again
 mid-drift and again after the pointer leaves; it asserts the wedge translates
-along the wind's own axis rather than turning, and that the other twelve cards
-do not move at all.
+along the wind's own axis rather than turning. `tst_detailhoverrule.qml` asserts
+that the other twelve cards do not move at all.
 
 ### Reviewing motion
 

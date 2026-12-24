@@ -1,8 +1,9 @@
 // SPDX-FileCopyrightText: 2026 Jowi Aoun
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// The wind rose's hover, the rule that keeps it the only one, and the compass
-// gaps it is drawn over.
+// The wind rose's hover, and the compass gaps it is drawn over. The rule that
+// keeps it the only card that moves has a file of its own,
+// tst_detailhoverrule.qml.
 //
 // DetailCard.qml's hover block sets out the rule - a card moves on hover only
 // where the still card is silent about something the reading itself does - and
@@ -20,11 +21,6 @@
 // that test and fails every golden. Grabbing the card at rest, again mid-drift
 // and again after the pointer leaves catches both halves - that something moved,
 // and that it all came back.
-//
-// The twelve rows that must *not* move are the half that rots. A grid where one
-// card answers a pointer and eleven do not looks uneven, and the fix somebody
-// reaches for is to give the others something to do. That is the argument in
-// DetailCard.qml, and this is where ignoring it fails with a name attached.
 import QtQuick
 import QtTest
 import Climat
@@ -59,23 +55,6 @@ TestCase {
         id: page
         anchors.fill: parent
     }
-
-    // The whole grid, in WeatherDetails.qml's order.
-    readonly property var grid: [
-        { tag: "Temperature",   type: "DetailTemperatureCard",   moves: false },
-        { tag: "FeelsLike",     type: "DetailFeelsLikeCard",     moves: false },
-        { tag: "CloudCover",    type: "DetailCloudCoverCard",    moves: false },
-        { tag: "Precipitation", type: "DetailPrecipitationCard", moves: false },
-        { tag: "Wind",          type: "DetailWindCard",          moves: true  },
-        { tag: "Humidity",      type: "DetailHumidityCard",      moves: false },
-        { tag: "Uv",            type: "DetailUvCard",            moves: false },
-        { tag: "AirQuality",    type: "DetailAirQualityCard",    moves: false },
-        { tag: "Visibility",    type: "DetailVisibilityCard",    moves: false },
-        { tag: "Pressure",      type: "DetailPressureCard",      moves: false },
-        { tag: "Sun",           type: "DetailSunCard",           moves: false },
-        { tag: "Moon",          type: "DetailMoonCard",          moves: false },
-        { tag: "MoonPhase",     type: "DetailMoonPhaseCard",     moves: false }
-    ]
 
     // The card the running function built, so `cleanup()` can get rid of it even
     // when an assertion or a scripting error walked out first. Every grab is a
@@ -116,75 +95,16 @@ TestCase {
         return card
     }
 
-    // ---- the rest state ----------------------------------------------------
-
-    function test_theGridHasThirteenCardsAndOneThatMoves() {
-        // WeatherDetails.qml's Repeater is the other end of the first number. A
-        // card added there and not here is never asked whether it moves.
-        compare(testCase.grid.length, 13)
-
-        var movers = 0
-        for (var i = 0; i < testCase.grid.length; ++i)
-            if (testCase.grid[i].moves)
-                ++movers
-        compare(movers, 1,
-                "a second card has been given a hover gesture. That is a design "
-                + "decision and it belongs in DetailCard.qml's hover block first, "
-                + "with the argument for why the still card was silent.")
-    }
-
     // ---- the gesture -------------------------------------------------------
 
-    // `hoverPhase` is written rather than the pointer moved, and deliberately:
-    // it drives the gesture without touching anything else, so a difference
-    // between two grabs is the visualisation and nothing but.
-    //
-    // The waits are read off the rhythm rather than written down again. The
-    // wedge crosses the dial in `driftPeriod`, which is 2.6 s at a dead calm and
-    // less as the wind gets up; a third of the slowest crossing is far enough
-    // along to have moved and not so far as to have wrapped.
+    // Long enough for the wedge to have moved, and too short for it to have
+    // wrapped. It crosses the dial in `driftPeriod`, 2.6 s at a dead calm.
     readonly property int crossing: 900
-    readonly property int closed: Theme.motion.move * 2 + 60
-
-    function test_hoverMovesTheRightCardsAndLeavingRestoresThem_data() { return testCase.grid }
-
-    function test_hoverMovesTheRightCardsAndLeavingRestoresThem(row) {
-        var card = build(row.type)
-        compare(card.hovered, false, row.tag + " reports a pointer nobody moved")
-        compare(card.hoverPhase, 0, row.tag + " opens its envelope unasked")
-
-        var rest = grabImage(stage)
-
-        card.hoverPhase = 1
-        wait(testCase.crossing)
-        var stirred = grabImage(stage)
-
-        if (row.moves)
-            verify(!stirred.equals(rest),
-                   row.tag + " drew the same card a third of a crossing in. The "
-                   + "drift is not reaching the wedge - check that `driftBy` is "
-                   + "multiplied into the path and by `hoverPhase`.")
-        else
-            verify(stirred.equals(rest),
-                   row.tag + " moved on hover. DetailCard.qml's hover block says "
-                   + "why it should not: if that has been reconsidered, the "
-                   + "argument goes there and this row's `moves` becomes true.")
-
-        card.hoverPhase = 0
-        wait(testCase.closed)
-        var settled = grabImage(stage)
-
-        verify(settled.equals(rest),
-               row.tag + " did not come back. Every hover gesture is multiplied by "
-               + "`hoverPhase`, which is exactly 0 at rest - a card that lands "
-               + "anywhere else has a gesture the envelope does not reach, and the "
-               + "golden images for that card become a coin toss.")
-    }
 
     // The drift is a translation along one axis and nothing else. A wedge that
-    // rotated, grew or breathed would satisfy the test above just as well -
-    // and rotating is exactly what this gesture did in its first form and was
-    // wrong for. A bearing is a measurement; turning the wedge off it draws a
+    // rotated, grew or breathed would satisfy tst_detailhoverrule.qml just as
+    // well - and rotating is exactly what this gesture did in its first form and
+    // was wrong for. A bearing is a measurement; turning the wedge off it draws a
     // wind that is not blowing.
     //
     // Two measurements off the accent-coloured pixels. Their count says nothing
