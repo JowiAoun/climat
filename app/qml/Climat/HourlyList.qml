@@ -17,8 +17,8 @@
 // belong to as one line.
 //
 // So each hour is a card and the cards run along the day. The card carries what
-// the row's seven columns carried, stacked: the hour, its sky, its temperature
-// and the words for it, then the four readings that qualify them.
+// the row's seven columns carried, stacked: the hour, its sky, the metric chosen
+// in the tab bar and the words for the sky, then five readings that go with them.
 //
 // The past is dimmed rather than hidden, and "now" is marked, so the same rule
 // the chart follows holds here: observed hours are real data, just not forecast.
@@ -56,9 +56,9 @@
 //   * Every cell in here is text, and §10.6 says text does not fly, fade or
 //     slide.
 //
-// The list also has no state to transition between: it is metric-agnostic, and
-// the day it draws is whichever one `Data`'s window is of, so a day change
-// replaces the model rather than transitioning it. Arrival is the switch's
+// The list also has no state to transition between: another metric is another
+// number in the same place, and the day it draws is whichever one `Data`'s window
+// is of, so a day change replaces the model. Arrival is the switch's
 // motion and the switch belongs to `HourlyOverview`, which is the only place
 // that can sequence it against the chart underneath.
 //
@@ -75,6 +75,31 @@ import QtQuick
 Item {
     id: root
 
+    // The metric chosen in the tab bar, whose reading is the large one.
+    property var metric: Metrics.list[0]
+
+    // A unit that is a word makes the reading twice as long as "23°" does.
+    readonly property bool longUnit: metric.unit.length > 1
+
+    // The readings under it. Never the one already shown large, and five of them
+    // whichever that is, so "Feels like" is out when the large one is not here.
+    readonly property var others: {
+        var ids = ["overview", "feels", "precipitation", "wind", "humidity", "uv"]
+        var shown = ids.indexOf(root.metric.id)
+        if (root.metric.id === "precipitation" || shown < 0)
+            shown = ids.indexOf("feels")
+        ids.splice(shown, 1)
+        return ids
+    }
+
+    // Every series in `Data` is in the reader's unit by now, except the amount of
+    // rain, which Metrics converts.
+    function largeReading(index) {
+        var series = Data[root.metric.series]
+        return series ? Metrics.formatDisplay(root.metric, Metrics.display(root.metric, series[index]))
+                      : ""
+    }
+
     // One card per hour, and the card is the unit the pagers step in.
     readonly property real cardWidth: 136
     readonly property real cardSpacing: 10
@@ -85,11 +110,11 @@ Item {
     // The panel's height is the chart's - the two share a body so that flipping
     // the switch does not resize the page under the reader - and the chart
     // needs a plot, a header band and a precipitation strip where this needs
-    // eight lines of text. Stretched to fill, a 124 px card came out 370 tall
+    // nine lines of text. Stretched to fill, a 124 px card came out 370 tall
     // with a hand's width of nothing across its middle. So the cards keep their
     // own proportion and sit centred in the panel, and the space left over
     // reads as the panel's padding rather than as a hole in a card.
-    readonly property real cardHeight: 300
+    readonly property real cardHeight: 320
 
     Rectangle {
         anchors.fill: parent
@@ -370,10 +395,14 @@ Item {
                     }
 
                     Text {
-                        text: Units.formatDisplay(Units.Temperature,
-                                                  Data.temperature[hourCard.index])
+                        // One height for both sizes, so the words under it stay
+                        // where they are when the metric changes.
+                        height: 32
+                        verticalAlignment: Text.AlignVCenter
+                        text: root.largeReading(hourCard.index)
                         color: Theme.ink.primary
-                        font.pixelSize: Theme.type.readingPair
+                        font.pixelSize: root.longUnit ? Theme.type.sectionTitle
+                                                      : Theme.type.readingPair
                         font.bold: true
                     }
 
@@ -410,17 +439,23 @@ Item {
 
                     Item { width: 1; height: 5 }
 
+                    // An absent reading is NaN, which prints as a dash. Three of
+                    // these are absent from one provider or another.
                     Reading {
+                        visible: root.others.includes("overview")
+                        label: qsTr("Temp")
+                        value: Units.formatDisplay(Units.Temperature,
+                                                   Data.temperature[hourCard.index])
+                    }
+                    Reading {
+                        visible: root.others.includes("feels")
                         label: qsTr("Feels")
                         value: Units.formatDisplay(Units.Temperature,
                                                    Data.apparent[hourCard.index])
                     }
-                    // Percentages through Units too, rather than `+ "%"`.
-                    // Precipitation probability is Open-Meteo's alone and
-                    // humidity is absent from two of the four providers, and an
-                    // absent reading is NaN - which concatenates to "NaN%" and
-                    // formats to an em dash.
+                    // The chance of it. The amount is the metric.
                     Reading {
+                        visible: root.others.includes("precipitation")
                         label: qsTr("Precip")
                         value: Units.formatDisplay(Units.Percentage,
                                                    Data.precipProb[hourCard.index])
@@ -432,14 +467,21 @@ Item {
                     // printed a 20 km/h wind as 8 mph, correct-looking and
                     // wrong, for anyone who had changed the setting.
                     Reading {
+                        visible: root.others.includes("wind")
                         label: qsTr("Wind")
                         value: Units.formatDisplay(Units.Wind,
                                                    Data.windSpeed[hourCard.index])
                     }
                     Reading {
+                        visible: root.others.includes("humidity")
                         label: qsTr("Humidity")
                         value: Units.formatDisplay(Units.Percentage,
                                                    Data.humidity[hourCard.index])
+                    }
+                    Reading {
+                        visible: root.others.includes("uv")
+                        label: qsTr("UV")
+                        value: Units.formatDisplay(Units.None, Data.uvIndex[hourCard.index])
                     }
                 }
             }

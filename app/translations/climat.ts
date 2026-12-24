@@ -1066,6 +1066,10 @@
 <context>
     <name>HourlyList</name>
     <message>
+        <source>Temp</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Feels</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1079,6 +1083,10 @@
     </message>
     <message>
         <source>Humidity</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>UV</source>
         <translation type="unfinished"></translation>
     </message>
 </context>

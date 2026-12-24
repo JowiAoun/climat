@@ -225,7 +225,8 @@ Item {
     }
 
     onMetricIdChanged: {
-        if (!ready)
+        // Behind the list there is no curve to fold away first.
+        if (!ready || listView)
             shownMetricId = metricId
         else if (metricId !== shownMetricId)
             handover.restart()
@@ -452,7 +453,7 @@ Item {
         Loader {
             anchors.fill: parent
             active: root.listView
-            source: "HourlyList.qml"
+            sourceComponent: HourlyList { metric: root.metric }
         }
     }
 
