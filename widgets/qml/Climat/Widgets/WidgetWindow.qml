@@ -8,9 +8,9 @@
 //
 // Because a GNOME Shell extension adopts *a window*, and because six tiles in
 // one process is about 95 MB against six processes at about 280 MB. The
-// extension spawns this once, adopts what appears, types it as a dock and pins
-// it to the bottom of the stack - the DING pattern, measured on a real shell in
-// docs/widgets.md.
+// extension spawns this once, adopts what appears, types it as a desktop window
+// and pins it to the bottom of the stack - the DING pattern, measured on a real
+// shell in docs/widgets.md.
 //
 // ============================================================================
 // THE BACKGROUND IS NOT PAINTED
@@ -89,6 +89,10 @@ Window {
 
     // ---- the tiles ---------------------------------------------------------
 
+    // A tile fills its cell, as wide as the widest in its column and as tall as
+    // the tallest in its row. At their own sizes, a 240 px tile over a 360 px
+    // one left the column with a ragged edge, and on the side of the screen it
+    // is anchored to.
     Grid {
         id: tiles
 
@@ -99,19 +103,43 @@ Window {
         columns: WidgetOptions.columns
         spacing: 8
 
+        // How many tiles there are so far. itemAt() is not something a binding
+        // can watch, so the two functions below read this as well.
+        property int arrived: 0
+
+        function widest(column) {
+            var widest = 0
+            for (var i = column; i < tiles.arrived; i += tiles.columns)
+                widest = Math.max(widest, cells.itemAt(i)?.naturalWidth ?? 0)
+            return widest
+        }
+
+        function tallest(row) {
+            var tallest = 0
+            var end = Math.min(tiles.arrived, (row + 1) * tiles.columns)
+            for (var i = row * tiles.columns; i < end; ++i)
+                tallest = Math.max(tallest, cells.itemAt(i)?.naturalHeight ?? 0)
+            return tallest
+        }
+
         Repeater {
+            id: cells
             model: WidgetOptions.ids
+            onItemAdded: ++tiles.arrived
+            onItemRemoved: --tiles.arrived
 
             WidgetTile {
                 required property string modelData
+                required property int index
                 widgetId: modelData
                 place: WidgetOptions.place
 
-                // The Loader is sized by what it loaded, which is the tile's
-                // catalogue size. Without these the Loader is 0x0 and the Grid
-                // stacks ten invisible tiles at the origin.
-                width: item ? item.implicitWidth : 0
-                height: item ? item.implicitHeight : 0
+                // What it loaded asks for, which is the tile's catalogue size.
+                readonly property real naturalWidth: item ? item.implicitWidth : 0
+                readonly property real naturalHeight: item ? item.implicitHeight : 0
+
+                width: tiles.widest(index % tiles.columns)
+                height: tiles.tallest(Math.floor(index / tiles.columns))
             }
         }
     }
