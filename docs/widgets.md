@@ -27,8 +27,8 @@ whose window the extension adopts and pins. That is the DING pattern - the same
 one Ubuntu's own desktop-icons extension uses, which is running on the machine
 these measurements were taken on.
 
-The extension draws no weather at all. It spawns, adopts, stacks, and persists
-geometry. Everything a user looks at is QML, which is why the widgets can share
+The extension draws no weather at all. It spawns, adopts, stacks and places.
+Everything a user looks at is QML, which is why the widgets can share
 components with the app instead of being a second implementation.
 
 ---
@@ -215,6 +215,11 @@ desktop window stays under every other window. Climat's
 extension uses it - `packaging/gnome-shell/climat@JowiAoun.github.io/extension.js`
 - and nothing we send a widget travels through a window title.
 
+GNOME 49 moved these. `Meta.WaylandClient.new_subprocess()` makes the client and
+starts the process in one call, and the window is asked itself, with
+`set_type(DESKTOP)` and `hide_from_window_list()`. `owns_window()` is where it
+was. The extension carries both ways and asks mutter which one it has.
+
 ### 4. `get_sandboxed_app_id()` returns null here, so it cannot identify us
 
 A window from a Flatpak app is normally identifiable by its sandbox id. For a
@@ -255,9 +260,10 @@ scripts/shell-probe.sh host         # build/dev/app/climat from this tree
 scripts/shell-probe.sh -- CMD...    # anything else
 ```
 
-It is **not in CI**, and cannot usefully be: it needs a GNOME Shell to nest
-inside, and standing one up on a runner would test that stack rather than the
-one users have. It is a manual acceptance test whose answer is recorded above,
+It is **not in CI**: it needs a GNOME Shell to nest inside, and what it asks is
+whether *this* machine's session can do it. `scripts/extension-tour.sh` is the
+one that runs the finished extension, in a container for each GNOME version.
+The probe is a manual acceptance test whose answer is recorded above,
 so that nobody has to re-run it to know what it said.
 
 The assertion block is exercised in the ordinary way - against the verdict the
@@ -445,7 +451,7 @@ zone.
 | `climat-widget` and the ten tiles | Rendered against four recorded snapshots in both schemes; `tst_widgets` asserts the catalogue, the dispatch and the module list agree, plus every `Wx` boundary |
 | Starting the daemon | D-Bus activation, run against a private bus with its own service directory: no daemon, no autostart, and `climat-widget` alone brought one up and filled its tiles. The three states a tile can be empty in were each photographed. |
 | The link-line guard | `widget_has_no_engine`, verified by injecting the defect |
-| The GNOME extension | `scripts/check-extension.sh`: both modules parse, the introspection XML matches what it calls, and every `Meta.WaylandClient` method it calls exists on this machine's mutter. Verified by injecting both defects. |
+| The GNOME extension | `scripts/extension-tour.sh`: started in GNOME 46, 48, 49, 50 and 51, each in a container, and taken through a click, a crash, every setting, and being switched off and on. `scripts/check-extension.sh` is the quick half, in CI: both modules parse, the introspection XML matches what they call, and the mutter methods exist. |
 | Pinning on KDE and wlroots | `scripts/check-layer-shell.sh`, in CI: a real headless wlroots compositor, six assertions, one of which is the same binary with `--pin off` failing them |
 | The reader's units and clock | `app/settings.cpp`, `app/viewmodels/units.cpp` and `app/viewmodels/timeformat.cpp` are compiled into the widget host, so a tile prints °F and a 24-hour clock because the app's own preference says so - one mapping, two processes |
 
@@ -511,10 +517,10 @@ compositor rather than a build option.
 |---|---|---|
 | Mechanism | the shell adopts our window | we ask for a layer surface |
 | Protocol | none - mutter exposes no such thing | `zwlr_layer_shell_v1` |
-| What ships | ~600 lines of GJS, separately, from extensions.gnome.org | nothing extra |
+| What ships | ~670 lines of GJS, separately, from extensions.gnome.org | nothing extra |
 | Identity | an inherited socket fd, so we must be *spawned* | an ordinary Wayland client |
-| Placement | `make_desktop()` + `lower()` + saved geometry | `--anchor`, `--margin`, `--layer` |
-| Measured on | GNOME Shell 46, by hand | headless wlroots, in CI |
+| Placement | a desktop window, moved to a corner of the work area | `--anchor`, `--margin`, `--layer` |
+| Measured on | GNOME Shell 46, 48, 49, 50 and 51, by `scripts/extension-tour.sh` | headless wlroots, in CI |
 
 Both draw the same tiles from the same binary. The GNOME column is the
 expensive one and it is expensive because of the first row: where a protocol
@@ -529,12 +535,6 @@ would consume the handshake, leave Qt with no socket to connect to, and produce
 tiles that never appear under the one shell that spawns us.
 
 **Not built, and each for a stated reason.**
-
-- **The extension has not been run on a live session.** It is the probe's
-  measured mechanism with placement, respawn, a daemon starter and an indicator
-  around it, and `scripts/check-extension.sh` covers what can be asserted
-  without a shell. The `shell-version` list declares 45 to 48 and only 46 was
-  measured; that is a claim to re-check before the first upload.
 
 - **The Plasma applet.** Not built and not going to be. The plan called it the
   cheapest of the three because "a Plasma applet *is* QML"; that is wrong, and

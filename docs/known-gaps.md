@@ -63,10 +63,11 @@ problem - it is a problem Qt does not have an answer to.
 ### What the desktop does, and why it does not port
 
 On a desktop, alert polling is `AlertsData`'s timer: three minutes with the
-window focused, ten idle, and **stopped entirely when the window is hidden**.
-That last rule is what makes the poll cost defensible - see
-`docs/04-architecture.md` §4.5 - and it is also exactly the rule that makes the
-feature useless on a phone, where the window is hidden almost all of the time.
+window focused, ten idle, and **stopped when the window is hidden**, or every
+fifteen minutes if you asked for notifications. That last rule is what makes the
+poll cost defensible - see `docs/04-architecture.md` §4.5. On a phone the window
+is hidden almost all of the time, and there the timer does not run at all:
+Android suspends the app.
 
 An Android app that wants to poll while it is not on screen needs, in order:
 
@@ -235,15 +236,15 @@ constant, because they need a number that does not depend on the handset.
 
 ## The desktop widgets have never been pinned on a KDE session
 
-**Status: two mechanisms, one measured by hand, one measured in CI, and neither
-measurement was taken on Plasma.**
+**Status: two mechanisms, both measured in a container, and neither measurement
+was taken on Plasma.**
 
 The tiles reach a desktop two different ways and both of them work:
 
 - **GNOME.** A shell extension spawns `climat-widget`, adopts the window,
-  re-types it as a desktop window and lowers it. Mutter exposes no protocol for this, so
-  there is no other way in. Measured by hand on GNOME Shell 46, Wayland, with
-  an earlier window type - see `docs/widgets.md`.
+  re-types it as a desktop window and lowers it. Mutter exposes no protocol for
+  this, so there is no other way in. Measured on GNOME Shell 46, 48, 49, 50 and
+  51 by `scripts/extension-tour.sh`.
 - **Everywhere else.** `climat-widget --pin` asks the compositor for a
   `zwlr_layer_shell_v1` surface and places itself. Measured in CI, against a
   real headless wlroots compositor, by `scripts/check-layer-shell.sh`.
@@ -255,12 +256,12 @@ is a good argument and is not a measurement. `docs/widgets.md` exists because
 the GNOME mechanism was measured before anything was built on it, and the same
 standard applies here.
 
-Two smaller ones travel with it. The GNOME extension declares
-`shell-version` 45 to 48 and only 46 has been run, which is a claim to re-check
-before the first upload to extensions.gnome.org. And the monitor-hotplug
-recovery in `widgets/layershell.cpp` - unplug the screen a pinned surface lives
-on and the tiles come back on another one - has been exercised against sway's
-`output … unplug`, which is a developer command, not a cable.
+Two smaller ones travel with it. Nobody has used the GNOME extension for a day
+on their own desktop: every run was headless, with one monitor and no lock
+screen. And the monitor-hotplug recovery in `widgets/layershell.cpp` - unplug
+the screen a pinned surface lives on and the tiles come back on another one -
+has been exercised against sway's `output … unplug`, which is a developer
+command, not a cable.
 
 **What closes it:** `climat-widget --pin on` on a Plasma 6 session and on one
 other wlroots compositor that is not sway, with the results written into

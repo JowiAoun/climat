@@ -13,7 +13,7 @@ corresponding Qt source or a written offer from infrastructure we control**.
 | Platform | Channel | Priority | Qt source | Notes |
 |---|---|---|---|---|
 | **Linux** | **Flathub** | **P0** | `org.kde.Platform` runtime, branch **6.11** | Primary channel. We control the Qt version, so users get modern Qt regardless of distro. `org.kde.Sdk` to build. **There is no 6.8 branch** - see §7.6. |
-| Linux | AppImage | P1 | Bundled, dynamic, with relink info | For distros/users that avoid Flatpak; must bundle Qt + relink instructions. **Never built** - `docs/known-gaps.md`. |
+| Linux | AppImage | P1 | Bundled, dynamic, with relink info | For distros/users that avoid Flatpak; must bundle Qt + relink instructions. Built since 0.1.0, not yet used by a person - `docs/known-gaps.md`. |
 | Linux | AUR (`climat`, `climat-git`) | P1 | System Qt | Arch users are early adopters and vocal |
 | Linux | Fedora COPR → Fedora | P2 | System Qt | Needs a `.spec`; system-library build (D8) makes this feasible |
 | Linux | Debian/Ubuntu PPA → Debian | P2 | System Qt | Debian 13 ships Qt 6.8, which is why 6.8 is our floor |

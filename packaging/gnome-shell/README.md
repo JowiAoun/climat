@@ -4,14 +4,14 @@
 # The GNOME Shell extension
 
 `climat@JowiAoun.github.io` puts Climat's tiles on the desktop and the current temperature in the
-top bar. It is about 500 lines of GJS and **it draws no weather**.
+top bar. It is about 670 lines of GJS and **it draws no weather**.
 
 ## What it actually does
 
 GNOME Shell cannot host a Qt Quick surface - an extension is GJS running inside gnome-shell's own
 process, extensions.gnome.org forbids shipping binaries, and mutter does not implement
 `wlr-layer-shell`. So the extension launches `climat-widget`, which is our own Qt process, adopts
-the window that appears, types it as a dock and pins it below everything else.
+the window that appears, types it as a desktop window and pins it below everything else.
 
 That is the DING pattern. It was measured on GNOME Shell 46 before any of this was written, and
 `docs/widgets.md` in the main repository has the verdict, the method and the four things the
@@ -79,17 +79,38 @@ CLIMAT_WIDGET=$PWD/build/dev/widgets/climat-widget gnome-extensions enable clima
 runs inside the shell. `systemctl --user set-environment` before logging in, or use the nested
 shell that `scripts/shell-probe.sh` stands up.
 
-## What has been measured and what has not
+## What has been measured
 
-| | |
-|---|---|
-| The adoption mechanism | Measured on GNOME Shell 46, Ubuntu, Wayland - `docs/widgets.md` |
-| A Flatpak-installed target surviving `bwrap` | Measured, both halves separately |
-| `hide_from_window_list`, `lower` | Measured; out of alt-tab, still composited |
-| `make_desktop` | Checked for in mutter 14 by `scripts/check-extension.sh`. The recorded run used `make_dock` |
-| This extension end to end | **Not measured on a live session.** It is the probe's mechanism with placement, respawn and an indicator around it. |
-| Shell versions 45, 47, 48 | **Declared, not tested.** Only 46 was run. |
+`scripts/extension-tour.sh` runs the extension in a real GNOME Shell, headless, in a container. It
+checks where the tiles sit, clicks on them with a window half over them, kills their process,
+changes every setting while they run, switches the extension off and on again, and opens the
+settings window. It also takes four pictures.
 
-The last two rows are why the `shell-version` list is a claim to re-check before the first upload
-to extensions.gnome.org, and why nothing in CI reports on this directory: standing up a GNOME
-Shell on a runner would test that stack rather than the one users have.
+| GNOME | From | |
+|---|---|---|
+| 45, 47 | no distribution that is still supported | not run. The shells on either side of them are |
+| 46 | Ubuntu 24.04 | passes |
+| 48 | Debian 13 | passes |
+| 49 | Fedora 43 | passes |
+| 50 | Ubuntu 26.04 | passes |
+| 51 | Fedora 45 | passes |
+
+GNOME 49 changed how a window is adopted, so the extension has both ways in it and asks mutter
+which one it has.
+
+Two things a container cannot show. The lock screen needs GDM, so the tour switches the extension
+off and on, which is what locking does to it. And a second monitor being unplugged has not been
+tried. The Flatpak was checked on its own: it survives the spawn (`docs/widgets.md`), and it goes
+when it is killed.
+
+## Publishing it
+
+1. Run `scripts/extension-tour.sh`, and look at the four pictures in each `tour.png`.
+2. Add a new GNOME version to `shell-version` in `metadata.json` once the tour passes on it. The
+   tour needs to know which distribution ships it: `base_of` in the script.
+3. Run `scripts/extension-pack.py climat-gnome-extension.zip`, or take the zip from a release. They
+   are the same file.
+4. Upload the zip at [extensions.gnome.org/upload](https://extensions.gnome.org/upload/).
+
+A person reviews every upload and can ask about any line in it. Their rules are the
+[review guidelines](https://gjs.guide/extensions/review-guidelines/review-guidelines.html).

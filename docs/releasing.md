@@ -109,6 +109,10 @@ the worst moment to notice it.
 | build provenance | `actions/attest-build-provenance` | `gh attestation verify`, over everything in `dist/` |
 | the store screenshots | `scripts/store-shots.sh`, deployed to Pages | the four URLs the AppStream component declares |
 
+The extension's zip is also the file for extensions.gnome.org, which is a manual
+upload. `packaging/gnome-shell/README.md` has the steps, and the first is to run
+`scripts/extension-tour.sh`.
+
 The publish job prints which artefacts arrived and marks any that did not, into
 both the job summary and the release body. A missing file and a file nobody
 promised look identical on a release page otherwise.

@@ -88,12 +88,11 @@ if it were a feature list is the thing this project is trying not to be.
   and a window that can be hidden.
 
 - **No translations.** Every string is marked and the catalogue is kept current
-  by CI (395 of them), and not one language has been translated. A machine
+  by CI (about 400 of them), and not one language has been translated. A machine
   translation would be worse than none.
 - **The widgets have never been pinned on a KDE session.** They pin themselves
-  on GNOME, which was measured by hand, and on wlroots, which is measured in CI
-  against a headless compositor. KWin implements the same protocol and nobody
-  has run it there.
+  on GNOME (46, 48, 49, 50 and 51) and on wlroots, each measured on a headless
+  desktop. KWin implements the same protocol and nobody has run it there.
 
 All of them, with what would close each: [`docs/known-gaps.md`](docs/known-gaps.md).
 
@@ -231,7 +230,7 @@ CMake options.
 nix develop --command ctest --test-dir build/dev --output-on-failure
 ```
 
-61 tests, about 500 QML cases among them, and 52 golden images compared byte
+66 tests, more than 550 QML cases among them, and 52 golden images compared byte
 for byte.
 The component gallery is a second binary and the fastest way to look at
 anything in isolation:
@@ -246,7 +245,7 @@ disclosure chevron on every phone screen.
 
 ## Stack
 
-C++20 engine (`libclimat`, GUI-free and enforced by a CMake assertion) under a
+C++17 engine (`libclimat`, GUI-free and enforced by a CMake assertion) under a
 **Qt 6.8+ / QML** interface, with a hand-written scene-graph chart kit.
 Open-Meteo is the primary forecast provider with MET Norway as a fallback.
 In Canada, temperature, humidity and wind are the average of Open-Meteo's best
