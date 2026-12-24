@@ -10,7 +10,7 @@
 ![Climat on a phone, a tablet and a desktop](docs/images/hero.png)
 
 <!-- x-release-please-start-version -->
-**Status: early. Version 0.1.0, and the version number is honest.** This
+**Status: early. Version 0.2.0, and the version number is honest.** This
 installs, runs and shows you real weather, and several things the plan calls for
 are not built yet. [What is missing](docs/known-gaps.md) is written down rather
 than left to be discovered.
@@ -109,7 +109,7 @@ distribution, including Ubuntu 24.04, which ships Qt 6.4 and cannot run the
 
 <!-- x-release-please-start-version -->
 ```sh
-flatpak install --user ./climat-0.1.0-x86_64.flatpak
+flatpak install --user ./climat-0.2.0
 flatpak run io.github.JowiAoun.Climat
 ```
 <!-- x-release-please-end -->
@@ -118,7 +118,7 @@ flatpak run io.github.JowiAoun.Climat
 
 <!-- x-release-please-start-version -->
 ```sh
-sudo apt install ./climat_0.1.0_amd64.deb
+sudo apt install ./climat_0.2.0_amd64.deb
 ```
 <!-- x-release-please-end -->
 
@@ -134,7 +134,7 @@ or newer:
 
    <!-- x-release-please-start-version -->
    ```sh
-   gnome-extensions install ./climat-0.1.0-gnome-extension.zip
+   gnome-extensions install ./climat-0.2.0-extension.zip
    ```
    <!-- x-release-please-end -->
 
@@ -155,8 +155,8 @@ provenance:
 
 <!-- x-release-please-start-version -->
 ```sh
-gh attestation verify climat-0.1.0-windows-x64.msi --repo JowiAoun/climat \
-  --source-ref refs/tags/v0.1.0 \
+gh attestation verify climat-0.2.0-x64.msi --repo JowiAoun/climat \
+  --source-ref refs/tags/v0.2.0 \
   --signer-workflow JowiAoun/climat/.github/workflows/release.yml
 ```
 <!-- x-release-please-end -->
