@@ -186,6 +186,8 @@ Rectangle {
             id: titleText
             anchors.left: parent.left
             anchors.verticalCenter: parent.verticalCenter
+            width: Math.min(implicitWidth, parent.width - ageText.width - 8)
+            elide: Text.ElideRight
             text: root.title
             color: Theme.ink.muted
             font.pixelSize: Theme.type.label
@@ -195,24 +197,43 @@ Rectangle {
         // The place, when there is one on the wire. A tile is often the only
         // thing on a desktop that says which city it is talking about, and a
         // second place added later must not silently change what the first one
-        // means.
+        // means. It gives way to the age when there is not room for both, and
+        // goes altogether before it is down to a letter or two.
         Text {
-            anchors.right: parent.right
+            id: placeText
+            anchors.right: dot.left
             anchors.verticalCenter: parent.verticalCenter
             anchors.left: titleText.right
             anchors.leftMargin: 8
             horizontalAlignment: Text.AlignRight
-            elide: root.age === "" ? Text.ElideRight : Text.ElideLeft
+            elide: Text.ElideRight
             textFormat: Text.PlainText
-            // The place, and how old the reading is once that matters. Up here
-            // and not over the content, where it covered the last hour of the
-            // strips. When there is not room for both, the name gives way.
-            text: [Wire.obj(Wire.at(root.snap, "place")).name, root.age]
-                  .filter(function (part) { return part !== undefined && part !== "" })
-                  .join(" \u00b7 ")
+            text: Wire.obj(Wire.at(root.snap, "place")).name ?? ""
             color: Theme.ink.dim
             font.pixelSize: Theme.type.label
-            visible: text !== ""
+            visible: text !== "" && width >= Math.min(implicitWidth, 36)
+        }
+
+        Text {
+            id: dot
+            anchors.right: ageText.left
+            anchors.verticalCenter: parent.verticalCenter
+            text: root.age === "" ? "" : " \u00b7 "
+            color: Theme.ink.dim
+            font.pixelSize: Theme.type.label
+            visible: placeText.visible
+        }
+
+        // How old the reading is, once that matters. Up here and not over the
+        // content, where it covered the last hour of the strips. Never cut
+        // short: "143 days ago" with its front gone reads as "3 days ago".
+        Text {
+            id: ageText
+            anchors.right: parent.right
+            anchors.verticalCenter: parent.verticalCenter
+            text: root.age
+            color: Theme.ink.dim
+            font.pixelSize: Theme.type.label
         }
     }
 

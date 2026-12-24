@@ -49,7 +49,7 @@ configure_file(${CMAKE_SOURCE_DIR}/daemon/daemonconfig.h.in daemonconfig.h @ONLY
 #
 # Deliberately short, and it is meant to stay short. Every file here is one a
 # tile actually instantiates today; nothing is listed "because a widget might
-# want it". A tile is 160 px square and the components that suit it are the
+# want it". A tile is 180 px square and the components that suit it are the
 # small ones.
 set(climat_widget_shared_qml
     ${CMAKE_SOURCE_DIR}/app/qml/Climat/Theme.qml

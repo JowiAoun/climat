@@ -9,7 +9,7 @@
 //
 // Today's maximum is a footnote rather than a second arc. It is the number that
 // changes the decision ("it is 3 now and it will be 9 at two o'clock"), and a
-// second arc on a 160 px tile is two things to read where there was one.
+// second arc on a 180 px tile is two things to read where there was one.
 //
 // ============================================================================
 // THE RAMP IS INDEXED FROM THE TOP OF AN AXIS, NOT FROM ZERO
