@@ -118,11 +118,19 @@ Item {
         // not a border - it is the one place the saturated severity colour is
         // allowed to be a solid, and it is what makes the banner scannable in a
         // column of cards without reading a word of it.
-        Rectangle {
+        Item {
             id: rail
             width: 4
             height: parent.height
-            color: root.tones.edge
+            clip: true
+
+            // The edge of a second plate, so it bends around the same corners.
+            Rectangle {
+                width: plate.width
+                height: plate.height
+                radius: plate.radius
+                color: root.tones.edge
+            }
         }
 
         // Anywhere that is not the dismiss control opens the sheet.

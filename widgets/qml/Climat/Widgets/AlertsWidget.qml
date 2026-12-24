@@ -63,9 +63,7 @@ WidgetSurface {
         Rectangle {
             anchors.fill: parent
             radius: 6
-            color: Theme.severity[root.severity] !== undefined
-                   ? Theme.severity[root.severity] : Theme.severity.unknown
-            opacity: 0.18
+            color: (Theme.severity[root.severity] || Theme.severity.unknown).wash
         }
 
         SeverityGlyph {

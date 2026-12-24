@@ -571,6 +571,10 @@ under about 85 characters or they elide mid-word, which reads as a bug.
   though every surface is translucent - source-over compositing is associative,
   so flattening a group and then laying it over the page gives the same pixels.
   Do not layer a rounded opaque item, where it notches the corners.
+
+  Measured on Qt 6.11: this is the CPU drawing path, and only for a Shape that
+  is wholly outside its clip. On a GPU they clip like anything else. The
+  captures and the tests draw on the CPU, so the layers stay.
 - **`visible: false` and `opacity: 0` are not interchangeable here.** Hiding the
   chart subtree corrupts clip state for unrelated nodes - that is why the chart
   stays loaded underneath the list. But *loaded* was silently taken to mean

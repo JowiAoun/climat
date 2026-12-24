@@ -44,11 +44,19 @@ Item {
         clip: true
         implicitHeight: body.implicitHeight + 26
 
-        Rectangle {
+        Item {
             id: rail
             width: 4
             height: parent.height
-            color: root.tones.edge
+            clip: true
+
+            // The edge of a second plate, so it bends around the same corners.
+            Rectangle {
+                width: plate.width
+                height: plate.height
+                radius: plate.radius
+                color: root.tones.edge
+            }
         }
 
         MouseArea {
