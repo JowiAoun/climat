@@ -619,10 +619,19 @@ if(TARGET climat-widget)
     endif()
 
     # The settings window of the GNOME extension reads this: the id, the title
-    # and the summary, with at least two spaces between them.
+    # and the summary, with at least two spaces between them. There is no Qt
+    # platform called `none`, so asking for one aborts.
     add_test(NAME widget_list COMMAND climat-widget --list)
     set_tests_properties(widget_list PROPERTIES
-        ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_FORCE_STDERR_LOGGING=1;LC_ALL=C.UTF-8;TZ=UTC"
+        ENVIRONMENT "QT_QPA_PLATFORM=none;QT_FORCE_STDERR_LOGGING=1;LC_ALL=C.UTF-8;TZ=UTC"
         PASS_REGULAR_EXPRESSION
             "temperature-sparkline   *Temperature trend   *The next day")
+endif()
+
+# The version, on a machine with no display. app/platform/consoleflags.h has why.
+if(TARGET climat)
+    add_test(NAME app_version COMMAND climat --version)
+    set_tests_properties(app_version PROPERTIES
+        ENVIRONMENT "QT_QPA_PLATFORM=none;QT_FORCE_STDERR_LOGGING=1;LC_ALL=C.UTF-8;TZ=UTC"
+        PASS_REGULAR_EXPRESSION "^climat [0-9]+[.][0-9]")
 endif()

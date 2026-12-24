@@ -13,6 +13,7 @@
 #include "apptranslator.h"
 #include "appoptions.h"
 #include "climatconfig.h"
+#include "consoleflags.h"
 #include "qmlnetworkguard.h"
 #include "settings.h"
 
@@ -21,22 +22,6 @@
 
 int main(int argc, char *argv[])
 {
-#if defined(Q_OS_LINUX) && !defined(Q_OS_ANDROID)
-    // `climat --version` over ssh, which is where a bug report often starts. Qt
-    // aborts without a display before it has read a single flag, and neither of
-    // these two needs one.
-    if (qEnvironmentVariableIsEmpty("DISPLAY") && qEnvironmentVariableIsEmpty("WAYLAND_DISPLAY")
-        && qEnvironmentVariableIsEmpty("QT_QPA_PLATFORM")) {
-        for (int i = 1; i < argc; ++i) {
-            const QByteArrayView flag(argv[i]);
-            if (flag == "--version" || flag == "-v" || flag == "--help" || flag == "-h")
-                qputenv("QT_QPA_PLATFORM", "offscreen");
-        }
-    }
-#endif
-
-    QGuiApplication app(argc, argv);
-
     // ---- 1. identity -------------------------------------------------------
     // QStandardPaths derives the cache and config directories from the
     // organisation and application names, so these two decide where the
@@ -52,6 +37,16 @@ int main(int argc, char *argv[])
     QGuiApplication::setApplicationName(QStringLiteral(CLIMAT_APP_NAME));
     QGuiApplication::setApplicationVersion(QStringLiteral(CLIMAT_VERSION));
     QGuiApplication::setDesktopFileName(QStringLiteral(CLIMAT_APP_ID));
+
+#ifndef Q_OS_ANDROID
+    if (climat::onlyPrints(argc, argv, {"--version", "-v", "--help", "-h", "--help-all"})) {
+        const QCoreApplication console(argc, argv);
+        AppOptions::parseCommandLine(console);
+        return 0;
+    }
+#endif
+
+    QGuiApplication app(argc, argv);
 
     // ---- 2. storage --------------------------------------------------------
     // Before anything constructs a QSettings, because the format is decided at

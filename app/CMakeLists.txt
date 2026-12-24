@@ -263,6 +263,10 @@ set(climat_cpp_sources
     # Not a QML type; main() hands it to the engine. See the header.
     platform/qmlnetworkguard.h
     platform/qmlnetworkguard.cpp
+
+    # Which flags only print something. main() asks before it opens a display,
+    # here and in the widget host.
+    platform/consoleflags.h
 )
 
 # ---- the typeface -----------------------------------------------------------

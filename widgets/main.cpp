@@ -39,6 +39,7 @@
 // process further out than it was written for.
 
 #include "appfont.h"
+#include "consoleflags.h"
 #include "daemonlink.h"
 #include "layershell.h"
 #include "qmlnetworkguard.h"
@@ -55,8 +56,6 @@
 
 int main(int argc, char *argv[])
 {
-    QGuiApplication app(argc, argv);
-
     // The same organisation and application names the app uses, because they
     // are what QSettings and QStandardPaths key on: the host has to read the
     // INI the app wrote or a widget shows °C to somebody who chose °F.
@@ -70,6 +69,15 @@ int main(int argc, char *argv[])
     // icon it carries, and a widget host claiming to be the weather app puts a
     // second Climat in the dock the moment anything shows it in a window list.
     QGuiApplication::setDesktopFileName(QStringLiteral(CLIMAT_WIDGET_DESKTOP_ID));
+
+    if (climat::onlyPrints(argc, argv,
+                           {"--list", "--version", "-v", "--help", "-h", "--help-all"})) {
+        QCoreApplication console(argc, argv);
+        WidgetOptions::parseCommandLine(console);
+        return 0;
+    }
+
+    QGuiApplication app(argc, argv);
 
     Settings::prepareStorage();
     AppFont::install();
