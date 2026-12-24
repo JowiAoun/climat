@@ -21,17 +21,17 @@
 #      extensions.gnome.org and the daemon from Flathub - so the one thing that
 #      can be checked here is that it parses and that its names match.
 #
-#   3. Every Meta.WaylandClient method the extension calls EXISTS on this
-#      machine's mutter. This is the check that matters most. The spike this
+#   3. Every mutter method the extension adopts a window with EXISTS on this
+#      machine's mutter, and both ways of doing it, before and after GNOME 49,
+#      are in the source. This is the check that matters most. The spike this
 #      extension grew out of called `query_window_belongs_to`, which is DING's
 #      own wrapper name and not a method on the object at all; the failure was a
 #      TypeError at map time, an hour into a nested-shell run.
 #
 #   4. metadata.json parses and the GSettings schema compiles --strict.
 #
-# NOT run by CI: it needs gjs and a mutter typelib, and installing a GNOME on a
-# runner would test that stack rather than the one users have. It is a developer
-# action, like scripts/shell-probe.sh, and it is much cheaper than that one.
+# CI runs it with no mutter on the machine, so there 3 only looks at the calls in
+# the source. On a machine with GNOME it asks that machine's mutter as well.
 
 set -euo pipefail
 

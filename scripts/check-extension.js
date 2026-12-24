@@ -74,7 +74,8 @@ if (xmlMatch) {
         // which for `RequestRefreshRemote` means a menu item that throws in the
         // journal and does nothing on screen.
         const declared = new Set((iface ? iface.methods : []).map(m => m.name));
-        for (const method of ['SchemaVersion', 'Subscribe', 'Unsubscribe', 'RequestRefresh']) {
+        for (const method of ['SchemaVersion', 'GetSnapshot', 'Subscribe', 'Unsubscribe',
+            'RequestRefresh']) {
             check(`dbus-xml: declares ${method}`, declared.has(method),
                   'the extension calls it and the XML does not describe it');
             check(`extension: calls ${method}Remote`,
@@ -102,28 +103,51 @@ try {
     print('waylandclient: SKIPPED (no Meta typelib on this machine)');
 }
 
-if (Meta) {
-    const methods = Object.getOwnPropertyNames(Meta.WaylandClient.prototype)
-        .filter(n => n !== 'constructor');
+// GNOME 49 moved the adoption: the client is made in the call that starts the
+// process, and the window is asked to change its own type. The extension carries
+// both, so both are looked for in the source on any machine, and whichever one
+// this mutter has is looked for there.
+const ADOPTION = {
+    'before GNOME 49': [
+        ['Meta.WaylandClient', 'spawnv', '_client.spawnv('],
+        ['Meta.WaylandClient', 'owns_window', '_client.owns_window('],
+        ['Meta.WaylandClient', 'make_desktop', '_client.make_desktop('],
+        ['Meta.WaylandClient', 'hide_from_window_list', '_client.hide_from_window_list('],
+    ],
+    'GNOME 49 and later': [
+        ['Meta.WaylandClient', 'new_subprocess', 'Meta.WaylandClient.new_subprocess('],
+        ['Meta.WaylandClient', 'get_subprocess', '_client.get_subprocess('],
+        ['Meta.WaylandClient', 'owns_window', '_client.owns_window('],
+        ['Meta.Window', 'set_type', 'w.set_type('],
+        ['Meta.Window', 'hide_from_window_list', 'w.hide_from_window_list('],
+    ],
+};
 
-    print(`waylandclient: mutter exposes ${methods.sort().join(' ')}`);
-
-    for (const method of ['spawnv', 'owns_window', 'make_desktop', 'hide_from_window_list']) {
-        check(`waylandclient: ${method}`, methods.includes(method),
-              'the extension calls it and this mutter does not have it');
-
-        // `_client.<method>(` and not `<method>(`. The looser search passed on
-        // the word appearing in a comment - and the comments in extension.js
-        // name every one of these methods while explaining them, so renaming a
-        // call site left the check green. Anchoring on the receiver is what
-        // makes this an assertion about code.
-        check(`extension: calls ${method}`, source.includes(`_client.${method}(`),
+// The call and not the bare word. The looser search passed on the word
+// appearing in a comment - and the comments in extension.js name these methods
+// while explaining them, so renaming a call site left the check green.
+for (const [era, calls] of Object.entries(ADOPTION)) {
+    for (const [, method, call] of calls) {
+        check(`extension: calls ${method} (${era})`, source.includes(call),
               'checked for here and not called - either this list has gone stale '
               + 'or a call site was renamed');
     }
+}
 
-    check('meta: is_wayland_compositor', typeof Meta.is_wayland_compositor === 'function',
-          'the extension gates itself on it');
+if (Meta) {
+    const has = (owner, method) => {
+        const type = owner === 'Meta.Window' ? Meta.Window : Meta.WaylandClient;
+        return typeof type[method] === 'function'
+            || typeof type.prototype[method] === 'function';
+    };
+    const era = has('Meta.WaylandClient', 'new_subprocess')
+        ? 'GNOME 49 and later' : 'before GNOME 49';
+
+    print(`mutter: adopts a window the way it was done ${era}`);
+    for (const [owner, method] of ADOPTION[era]) {
+        check(`mutter: ${owner}.${method}`, has(owner, method),
+              'the extension calls it and this mutter does not have it');
+    }
 }
 
 // ---- 4: metadata -------------------------------------------------------------

@@ -339,8 +339,16 @@ class WidgetHost {
         return true;
     }
 
-    // In some shells this call takes no context.
+    // GNOME 49 makes the client and starts the process in one call. Before it
+    // the client came first, and in some shells that call took no context.
+    // Which one this shell has is asked of mutter and not of a version number.
     _spawn(launcher, argv) {
+        if (Meta.WaylandClient.new_subprocess) {
+            this._client = Meta.WaylandClient.new_subprocess(global.context, launcher, argv);
+            this._proc = this._client.get_subprocess();
+            return;
+        }
+
         try {
             this._client = Meta.WaylandClient.new(global.context, launcher);
         } catch (_e) {
@@ -356,9 +364,16 @@ class WidgetHost {
     // of them up over the work.
     //
     // Hidden from the window list as well, which is alt-tab and not the user.
+    //
+    // GNOME 49 asks both of the window. Before it they were asked of the client.
     _adopt(w) {
-        this._client.make_desktop(w);
-        this._client.hide_from_window_list(w);
+        if (w.set_type) {
+            w.set_type(Meta.WindowType.DESKTOP);
+            w.hide_from_window_list();
+        } else {
+            this._client.make_desktop(w);
+            this._client.hide_from_window_list(w);
+        }
     }
 
     _onMap(w) {
@@ -732,7 +747,9 @@ export default class ClimatExtension extends Extension {
     enable() {
         this._settings = this.getSettings();
 
-        if (!Meta.is_wayland_compositor()) {
+        // Not there in a shell that has dropped X11, where the answer is always
+        // yes.
+        if (Meta.is_wayland_compositor?.() === false) {
             // Not an error dialog and not a notification. The shell is working;
             // this extension simply cannot do its job on this session type, and
             // the honest place to say so is the journal and the preferences
