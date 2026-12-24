@@ -37,7 +37,8 @@
 
 namespace AppFont {
 
-// Registers the bundled faces and makes them the application font.
+// Registers the bundled faces, makes them the application font, and picks how
+// the edges of the letters are smoothed.
 //
 // Call once, after the QGuiApplication exists - the font database needs the
 // platform integration up - and before the QML engine loads anything, because a

@@ -225,7 +225,7 @@ var overlay = {
     // The scrim behind a small label on the plot: a sun-event marker, a
     // precipitation caption. A caption sits over whatever the series happens to
     // be doing, and grey text over an orange AQI bar is not text.
-    caption:   "#99111a2b",
+    caption:   "#cc111a2b",
 
     // The crosshair's value panel. Heavier than `caption` because it carries a
     // reading rather than a word, and a reading has to be exact at a glance.

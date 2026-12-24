@@ -73,6 +73,13 @@ constexpr auto kFontResources = std::array{
 
 QString AppFont::install()
 {
+    // Grey edges on the letters. Left alone, Qt smooths text for the red, green
+    // and blue stripes of an LCD, whatever the screen is made of. Most of the
+    // text here is drawn into a see-through layer, and there it leaves one side
+    // of a letter blue and the other orange.
+    if (qEnvironmentVariableIsEmpty("QSG_DISTANCEFIELD_ANTIALIASING"))
+        qputenv("QSG_DISTANCEFIELD_ANTIALIASING", "gray");
+
     // Collected rather than taken from the first file, because both files
     // declare the same family - "Inter", styles Regular and Bold - and the
     // check worth making is that they *agree*. Two faces registering two
