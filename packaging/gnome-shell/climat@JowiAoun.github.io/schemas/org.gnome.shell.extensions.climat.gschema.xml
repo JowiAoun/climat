@@ -68,18 +68,5 @@ the reader who wants their desktop to show somewhere they are not.
       <default>true</default>
       <summary>Show the temperature in the top bar</summary>
     </key>
-
-    <!-- Read back off the window rather than set by anybody. Kept so the
-         placement survives a shell restart without the tiles jumping while the
-         host is still working out how big it is. -->
-    <key name="last-width" type="i">
-      <default>0</default>
-      <summary>The width the tiles last occupied</summary>
-    </key>
-
-    <key name="last-height" type="i">
-      <default>0</default>
-      <summary>The height the tiles last occupied</summary>
-    </key>
   </schema>
 </schemalist>

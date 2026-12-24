@@ -214,8 +214,9 @@ class WidgetHost {
         this._window = null;
         this._mapId = 0;
         this._monitorsId = 0;
+        this._workAreasId = 0;
         this._respawnId = 0;
-        this._positionId = 0;
+        this._sizeId = 0;
         this._respawnDelay = RESPAWN_FIRST_MS;
         this._stopping = false;
     }
@@ -250,9 +251,13 @@ class WidgetHost {
         if (host)
             return [host, ...args];
 
+        // The process we start is only the sandbox's outer half. Without
+        // --die-with-parent, killing it leaves the tiles running inside.
         const flatpak = GLib.find_program_in_path('flatpak');
-        if (flatpak && this._flatpakInstalled())
-            return [flatpak, 'run', `--command=climat-widget`, APP_ID, ...args];
+        if (flatpak && this._flatpakInstalled()) {
+            return [flatpak, 'run', '--die-with-parent', '--command=climat-widget',
+                APP_ID, ...args];
+        }
 
         return null;
     }
@@ -292,15 +297,6 @@ class WidgetHost {
             flags: Gio.SubprocessFlags.NONE,
         });
 
-        // Two signatures exist in the wild. mutter 14 (GNOME 46) takes the
-        // context; older ones do not. Measured on both by the probe this file
-        // grew out of.
-        try {
-            this._client = Meta.WaylandClient.new(launcher);
-        } catch (_e) {
-            this._client = Meta.WaylandClient.new(global.context, launcher);
-        }
-
         // connect_after, so mutter has finished its own placement before we
         // move the window. Connecting to `map` itself gets a window whose frame
         // rect is not yet what it will be.
@@ -309,12 +305,17 @@ class WidgetHost {
         });
 
         try {
-            this._proc = this._client.spawnv(global.display, argv);
+            this._spawn(launcher, argv);
         } catch (e) {
             log_(`could not launch the widget host: ${e.message}`);
             this._teardownClient();
             this._scheduleRespawn();
             return false;
+        } finally {
+            // The launcher holds our copy of the child's end of the socket.
+            // Until it is closed the shell cannot see the child go, and the
+            // tiles of a dead process stay on the desktop.
+            launcher.close();
         }
 
         // Of this process and no other. A restart kills one host and starts the
@@ -325,14 +326,39 @@ class WidgetHost {
             if (this._stopping || this._proc !== proc)
                 return;
             log_('the widget host exited; restarting.');
-            this._window = null;
+            this._forgetWindow();
             this._teardownClient();
             this._scheduleRespawn();
         });
 
+        // The work area moves without the monitors changing: a dock that starts
+        // to hide itself, a panel moved to the other edge.
         this._monitorsId = Main.layoutManager.connect('monitors-changed', () => this._place());
+        this._workAreasId = global.display.connect('workareas-changed', () => this._place());
 
         return true;
+    }
+
+    // In some shells this call takes no context.
+    _spawn(launcher, argv) {
+        try {
+            this._client = Meta.WaylandClient.new(global.context, launcher);
+        } catch (_e) {
+            this._client = Meta.WaylandClient.new(launcher);
+        }
+        this._proc = this._client.spawnv(global.display, argv);
+    }
+
+    // A DESKTOP window rather than DING's title-flag hack, which predates the
+    // API. It is on every workspace, out of the overview, and under every other
+    // window for good. A DOCK is the first two and not the third: on Wayland it
+    // shares a layer with ordinary windows, so one click on a tile brought all
+    // of them up over the work.
+    //
+    // Hidden from the window list as well, which is alt-tab and not the user.
+    _adopt(w) {
+        this._client.make_desktop(w);
+        this._client.hide_from_window_list(w);
     }
 
     _onMap(w) {
@@ -357,29 +383,17 @@ class WidgetHost {
         this._window = w;
         this._respawnDelay = RESPAWN_FIRST_MS;
 
-        // make_desktop() rather than DING's title-flag hack, which predates the
-        // API. A DESKTOP window is on every workspace, out of the overview, and
-        // under every other window for good. A DOCK is the first two and not
-        // the third: on Wayland it shares a layer with ordinary windows, so one
-        // click on a tile brought all of them up over the work.
         try {
-            this._client.make_desktop(w);
+            this._adopt(w);
         } catch (e) {
-            log_(`make_desktop failed: ${e.message}`);
+            log_(`could not pin the tiles to the desktop: ${e.message}`);
         }
 
-        // Out of alt-tab, and still composited. Hidden from the window list,
-        // not from the user.
-        try {
-            this._client.hide_from_window_list(w);
-        } catch (e) {
-            log_(`hide_from_window_list failed: ${e.message}`);
-        }
-
-        w.lower();
         this._place();
 
-        this._positionId = w.connect('position-changed', () => this._remember());
+        // A window keeps its top left corner when it changes size, so tiles in
+        // any other corner have to be put back there.
+        this._sizeId = w.connect('size-changed', () => this._place());
     }
 
     // Where the tiles sit. An anchor plus an offset rather than absolute
@@ -394,9 +408,12 @@ class WidgetHost {
         if (w === null)
             return;
 
-        const monitor = Main.layoutManager.primaryMonitor;
-        if (!monitor)
+        // The monitor less the top bar and any dock that keeps its space, so a
+        // margin is measured from what the reader sees as the edge.
+        const index = Main.layoutManager.primaryIndex;
+        if (index < 0)
             return;
+        const area = Main.layoutManager.getWorkAreaForMonitor(index);
 
         const rect = w.get_frame_rect();
         const margin = this._settings.get_int('margin');
@@ -406,27 +423,14 @@ class WidgetHost {
         const bottom = anchor.startsWith('bottom-');
 
         const x = right
-            ? monitor.x + monitor.width - rect.width - margin
-            : monitor.x + margin;
+            ? area.x + area.width - rect.width - margin
+            : area.x + margin;
         const y = bottom
-            ? monitor.y + monitor.height - rect.height - margin
-            : monitor.y + margin;
+            ? area.y + area.height - rect.height - margin
+            : area.y + margin;
 
         w.move_frame(false, Math.round(x), Math.round(y));
         w.lower();
-    }
-
-    // The user dragged them. There is nothing to drag a tile by today - it has
-    // no titlebar - but the handler is here because the geometry has to survive
-    // a shell restart either way, and reading it back off the window is the
-    // only source of truth for it.
-    _remember() {
-        const w = this._window;
-        if (w === null)
-            return;
-        const rect = w.get_frame_rect();
-        this._settings.set_int('last-width', rect.width);
-        this._settings.set_int('last-height', rect.height);
     }
 
     _scheduleRespawn() {
@@ -453,6 +457,18 @@ class WidgetHost {
         this.start();
     }
 
+    _forgetWindow() {
+        if (this._sizeId !== 0) {
+            try {
+                this._window.disconnect(this._sizeId);
+            } catch (_e) {
+                // The window is already gone; nothing to disconnect from.
+            }
+            this._sizeId = 0;
+        }
+        this._window = null;
+    }
+
     _teardownClient() {
         if (this._mapId !== 0) {
             global.window_manager.disconnect(this._mapId);
@@ -461,6 +477,10 @@ class WidgetHost {
         if (this._monitorsId !== 0) {
             Main.layoutManager.disconnect(this._monitorsId);
             this._monitorsId = 0;
+        }
+        if (this._workAreasId !== 0) {
+            global.display.disconnect(this._workAreasId);
+            this._workAreasId = 0;
         }
         this._client = null;
         this._proc = null;
@@ -476,14 +496,6 @@ class WidgetHost {
             GLib.source_remove(this._respawnId);
             this._respawnId = 0;
         }
-        if (this._window !== null && this._positionId) {
-            try {
-                this._window.disconnect(this._positionId);
-            } catch (_e) {
-                // The window is already gone; nothing to disconnect from.
-            }
-            this._positionId = 0;
-        }
         if (this._proc !== null) {
             try {
                 this._proc.force_exit();
@@ -492,7 +504,7 @@ class WidgetHost {
             }
         }
 
-        this._window = null;
+        this._forgetWindow();
         this._teardownClient();
         this._respawnDelay = RESPAWN_FIRST_MS;
     }
