@@ -5,7 +5,11 @@
 // Qt Quick Shapes escape ancestor clipping, and this glyph lives inside a
 // horizontally scrolling Flickable - as a Shape, the droplet of the first
 // off-screen bucket drew outside the card entirely. A circle plus a rotated
-// square is a coarser teardrop, but it clips like everything else.
+// square clips like everything else.
+//
+// The square stands on the centre of the circle, on one corner, and its side is
+// the circle's radius. Two of its sides then leave the circle exactly along its
+// edge, which is what makes the two one shape.
 import QtQuick
 
 Item {
@@ -14,25 +18,29 @@ Item {
     property real glyphSize: 11
     property color fillColor: Theme.glyph.droplet
 
-    implicitWidth: glyphSize * 0.78
+    // As wide as the height leaves room for, with the tip on top.
+    readonly property real bodyRadius: glyphSize / (1 + Math.SQRT2)
+
+    implicitWidth: bodyRadius * 2
     implicitHeight: glyphSize
     width: implicitWidth
     height: implicitHeight
 
-    Rectangle {                       // tapered top
-        width: root.width * 0.74
+    Rectangle {                       // the tip
+        width: root.bodyRadius
         height: width
-        radius: width * 0.2
         x: (root.width - width) / 2
-        y: root.height * 0.06
+        y: root.height - root.bodyRadius * (1 + Math.SQRT1_2) - height / 2
         rotation: 45
+        antialiasing: true
         color: root.fillColor
     }
 
-    Rectangle {                       // round body
-        width: root.width
-        height: root.width
-        radius: width / 2
+    Rectangle {                       // the body
+        width: root.bodyRadius * 2
+        height: width
+        radius: root.bodyRadius
+        x: (root.width - width) / 2
         y: root.height - height
         color: root.fillColor
     }

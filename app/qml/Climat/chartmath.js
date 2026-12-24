@@ -200,11 +200,6 @@ function moonPath(cx, cy, r, illum, waxing) {
     // convention stated plainly. This is the same simplification every major
     // weather app ships.
     //
-    // For as long as the argument did not exist this function drew every moon
-    // lit on the LEFT - so the historical picture was the waning one, and the
-    // caller that still does not pass a flag (WeatherGlyph's decorative night
-    // crescent, which is not claiming a phase at all) says so explicitly rather
-    // than leaning on that.
     var rightLit = (waxing === undefined) ? true : !!waxing;
 
     // Mirroring the figure across the vertical through cx is one flag on each
@@ -215,5 +210,27 @@ function moonPath(cx, cy, r, illum, waxing) {
     return "M " + n(cx) + " " + n(cy - r)
          + " A " + n(r) + " " + n(r) + " 0 0 " + outer + " " + n(cx) + " " + n(cy + r)
          + " A " + rx + " " + n(r) + " 0 0 " + inner + " " + n(cx) + " " + n(cy - r)
+         + " Z";
+}
+
+// The moon that means "night": a disc with a smaller disc cut out of its upper
+// right. moonPath() draws a phase, and a phase is close to half a disc for
+// about half of every month.
+function crescentPath(cx, cy, r) {
+    var cut = r * 0.82;           // the radius of the disc taken out
+    var away = r * 0.52;          // how far its centre is from the moon's
+    var toward = Math.PI / 4;     // up and to the right
+
+    // Where the two circles cross, measured from the line between their centres.
+    var half = Math.acos((r * r + away * away - cut * cut) / (2 * r * away));
+
+    function horn(angle) {
+        return n(cx + r * Math.cos(angle)) + " " + n(cy - r * Math.sin(angle));
+    }
+    var innerIsLong = r * Math.cos(half) > away ? 1 : 0;
+
+    return "M " + horn(toward + half)
+         + " A " + n(r) + " " + n(r) + " 0 1 0 " + horn(toward - half)
+         + " A " + n(cut) + " " + n(cut) + " 0 " + innerIsLong + " 1 " + horn(toward + half)
          + " Z";
 }
