@@ -46,6 +46,7 @@ private Q_SLOTS:
     void thePresetsAreTheDefaultsAndEachOther();
     void aMixtureIsCustomRatherThanTheNearestPreset();
     void anUnknownPresetChangesNothing();
+    void aPresetIsAnnouncedOnce();
 };
 
 void TestUnits::initTestCase()
@@ -154,6 +155,23 @@ void TestUnits::anUnknownPresetChangesNothing()
 
     QCOMPARE(units->system(), QStringLiteral("imperial"));
     QCOMPARE(units->temperatureUnit(), QStringLiteral("fahrenheit"));
+}
+
+// Every number on screen is written again on `changed`. Five units, one press,
+// one redraw, and none at all for the preset that is already chosen.
+void TestUnits::aPresetIsAnnouncedOnce()
+{
+    Units *units = Units::instance();
+    QSignalSpy announced(units, &Units::changed);
+
+    units->applySystem(QStringLiteral("imperial"));
+    QCOMPARE(announced.count(), 1);
+
+    units->applySystem(QStringLiteral("imperial"));
+    QCOMPARE(announced.count(), 1);
+
+    Settings::instance()->setWindUnit(QStringLiteral("kn"));
+    QCOMPARE(announced.count(), 2);
 }
 
 QTEST_MAIN(TestUnits)

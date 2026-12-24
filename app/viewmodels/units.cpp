@@ -8,6 +8,7 @@
 #include "settings.h"
 
 #include <QQmlEngine>
+#include <QSignalBlocker>
 #include <QVariantMap>
 
 namespace {
@@ -252,12 +253,21 @@ void Units::applySystem(const QString &system)
         qWarning("units: %s is not a unit system", qPrintable(system));
         return;
     }
-    Settings *store = settings();
-    store->setTemperatureUnit(preset->temperature);
-    store->setWindUnit(preset->wind);
-    store->setPressureUnit(preset->pressure);
-    store->setVisibilityUnit(preset->visibility);
-    store->setPrecipitationUnit(preset->precipitation);
+    if (this->system() == system)
+        return;
+
+    // Announced once, after the last of the five. Everything on screen is written
+    // again on `changed`, and once for each unit was five times the work.
+    {
+        const QSignalBlocker quiet(this);
+        Settings *store = settings();
+        store->setTemperatureUnit(preset->temperature);
+        store->setWindUnit(preset->wind);
+        store->setPressureUnit(preset->pressure);
+        store->setVisibilityUnit(preset->visibility);
+        store->setPrecipitationUnit(preset->precipitation);
+    }
+    Q_EMIT changed();
 }
 
 QVariantList Units::systemChoices() const
