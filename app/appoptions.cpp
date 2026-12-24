@@ -154,7 +154,7 @@ void AppOptions::parseCommandLine(const QCoreApplication &app)
         QStringLiteral("Climat - a native Qt 6 weather app.\n"
                        "\n"
                        "With no options it opens the forecast. The window's width chooses the\n"
-                       "layout: a phone gets five tabs under a nav bar, a desktop gets one\n"
+                       "layout: a phone gets four tabs under a nav bar, a desktop gets one\n"
                        "scrolling column."));
     parser.addHelpOption();
     parser.addVersionOption();

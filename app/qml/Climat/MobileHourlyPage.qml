@@ -37,8 +37,8 @@ MobilePage {
     // desktop page carries, onto the same component.
     property alias animated: chart.animated
 
-    // The shell owns it, so a metric picked here survives a trip to the map and
-    // back. See MobileShell's note on why it travels as a request rather than as
+    // The shell owns it, so a metric picked here survives a trip to another tab
+    // and back. See MobileShell's note on why it travels as a request rather than as
     // a binding - and on why the day does not travel at all: the strip below
     // reads and writes `Data.selectedDay`, which outlives this page by itself.
     signal metricRequested(string id)

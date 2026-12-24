@@ -55,7 +55,7 @@ var sheets = [
     },
     {
         id: "phone",
-        label: "A phone, five tabs under a nav bar",
+        label: "A phone, four tabs under a nav bar",
         devices: ["mobile"],
         zoom: 1.0,
         sky: "night"

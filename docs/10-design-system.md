@@ -823,8 +823,8 @@ arrangement with no code to arrange it; at one column every child is full width
 and a `Flow` *is* a `Column`, which is what let the phone's eight golden images
 stay byte for byte what they were.
 
-The hero, the hourly strip, the ten-day strip, the calendar, the map and the
-alert banner are always `span: 2`. Prose is always `span: 1` - the hourly
+The hero, the hourly strip, the ten-day strip, the calendar and the alert
+banner are always `span: 2`. Prose is always `span: 1` - the hourly
 screen's daily summary is half width on a tablet and leaves the right column
 empty, because the alternative is a 95-character measure, which is half again
 the widest line typography has ever called comfortable.

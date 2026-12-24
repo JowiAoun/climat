@@ -9,8 +9,8 @@
 // deep, and the fourth of them is unreachable in any sense that matters.
 //
 // So the phone splits the page rather than shrinking it, and the split is the
-// reference's: today, the rest of today, the rest of the month, the map, and
-// settings. mobiletabs.js is the list.
+// reference's: today, the rest of today, the rest of the month, and settings.
+// mobiletabs.js is the list.
 //
 // ---- motion ------------------------------------------------------------------
 // The nav pill slides; the page does not transition. That is a decision and
@@ -50,7 +50,7 @@ Item {
     // `--list` and `--poke feels=` still reach the chart now that a screen
     // sits between them and Main. A page that does not have a chart ignores
     // them; the properties live here because the shell outlives the page and
-    // a metric chosen on the hourly screen should survive a trip to the map.
+    // a metric chosen on the hourly screen should survive a trip to another tab.
     property string metricId: "overview"
     property bool listView: false
     property bool feelsLike: false
