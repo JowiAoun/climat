@@ -45,3 +45,6 @@ emperial = "emperial"
 
 # `FATAL_ERRORs`, in a sentence about CMake.
 ERRO = "ERRO"
+
+# `gir1.2-adw-1`, a Debian package.
+gir = "gir"
